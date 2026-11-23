@@ -26,6 +26,35 @@ final class SearchTextMatcherTests: XCTestCase {
         XCTAssertEqual(SearchTextMatcher.match(query: "jtb", candidate: candidate), .initials)
     }
 
+    // MARK: - 拼音包含只认音节起始（0.4.219 回归）
+
+    /// 用户报告：输入 "anti" 召回全部「剪贴板」命令——它只是 j·anti·eban
+    /// 的跨音节中段。音节对齐后必须不再命中。
+    func testMidSyllablePinyinSubstringDoesNotMatch() {
+        let candidate = SearchTextCandidate(text: "清空剪贴板历史", aliases: [])
+
+        XCTAssertNil(SearchTextMatcher.match(query: "anti", candidate: candidate), "\"anti\" 跨 jian/tie 音节边界，不得命中")
+    }
+
+    /// 对齐音节起点的包含仍然命中：tieban（贴板）、ban（板）。
+    func testSyllableAlignedPinyinContainsStillMatches() {
+        let candidate = SearchTextCandidate(text: "清空剪贴板历史", aliases: [])
+
+        XCTAssertEqual(SearchTextMatcher.match(query: "tieban", candidate: candidate), .pinyinContains)
+        XCTAssertEqual(SearchTextMatcher.match(query: "ban", candidate: candidate), .pinyinContains)
+    }
+
+    /// 前缀与首字母路径不受影响；词中音节起的查询归入对齐包含。
+    func testPinyinPrefixAndInitialsUnchangedBySyllableAlignment() {
+        let candidate = SearchTextCandidate(text: "清空剪贴板历史", aliases: [])
+        XCTAssertEqual(SearchTextMatcher.match(query: "qingkong", candidate: candidate), .pinyinPrefix, "整串开头的拼音前缀路径不变")
+        XCTAssertEqual(SearchTextMatcher.match(query: "jiantie", candidate: candidate), .pinyinContains, "贴板在词中：从「剪」音节起的对齐包含")
+
+        let settingsCandidate = SearchTextCandidate(text: "Settings", aliases: ["剪贴板历史"])
+        XCTAssertEqual(SearchTextMatcher.match(query: "jtb", candidate: settingsCandidate), .initials)
+        XCTAssertEqual(SearchTextMatcher.match(query: "banlishi", candidate: settingsCandidate), .pinyinContains, "别名拼音的音节对齐包含同样生效")
+    }
+
     // MARK: - Position ranking (left > right > middle)
 
     func testLeftMatchBeatsRightMatchBeatsMiddleMatch() {

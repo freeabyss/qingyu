@@ -21,6 +21,23 @@ final class SystemCommandSourceTests: XCTestCase {
         }
     }
 
+    /// 0.4.219 回归（用户报告）：输入 "anti" 曾召回全部剪贴板命令——
+    /// 它只是「剪贴板」拼音 j·anti·eban 的跨音节中段。拼音包含改为
+    /// 音节起始对齐后，普通英文词不再误召回中文命令。
+    func testMidSyllableQueryDoesNotRecallClipboardCommands() async {
+        let source = SystemCommandSource()
+
+        let results = await source.search(query: "anti")
+        XCTAssertTrue(
+            results.allSatisfy { !$0.title.contains("剪贴板") },
+            "「anti」是跨音节中段，不应召回任何剪贴板命令，实际：\(results.map(\.title))"
+        )
+
+        // 对照：对齐音节起点的查询仍然召回。
+        let aligned = await source.search(query: "tieban")
+        XCTAssertTrue(aligned.containsCommand(.openClipboardHistory), "tieban 对齐「贴板」音节起点，应命中剪贴板命令")
+    }
+
     func testAllMVPCommandsAreDefinedAndSearchable() async {
         let source = SystemCommandSource()
         let expectedIDs: [CommandID] = [

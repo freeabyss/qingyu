@@ -33,6 +33,12 @@ enum PinyinHelper {
         return cache
     }()
 
+    private static let syllableOffsetsCache: NSCache<NSString, NSArray> = {
+        let cache = NSCache<NSString, NSArray>()
+        cache.countLimit = 5_000
+        return cache
+    }()
+
     // MARK: - Public API
 
     /// Convert a string to its full pinyin form (lowercased, no spaces, no tones).
@@ -96,10 +102,54 @@ enum PinyinHelper {
         return initials
     }
 
+    /// 音节起始偏移（对齐 `toPinyin` 的输出，CJK 路径为去空格后的拼接串）。
+    ///
+    /// Example: `"剪贴板"` → 拼音 `"jiantieban"` → `[0, 4, 7]`。
+    /// 拼音「包含」匹配只认这些起点：跨音节中段的字母串（如 `"anti"` 只是
+    /// j·anti·eban 的中段）不再是有效命中——否则输入一个普通英文词会召回
+    /// 一堆毫不相关的中文条目（0.4.219 用户报告 "anti" 命中全部剪贴板命令）。
+    ///
+    /// ASCII 输入与 `toPinyin` 的 ASCII 快速路径同构（保留原样仅小写），
+    /// 偏移即空白/`-`/`_` 分词的词元起点。
+    static func toSyllableStartOffsets(_ input: String) -> [Int] {
+        guard !input.isEmpty else { return [] }
+
+        if isASCIIOnly(input) {
+            var offsets: [Int] = []
+            var atTokenStart = true
+            for (index, character) in input.lowercased().enumerated() {
+                if character.isWhitespace || character == "-" || character == "_" {
+                    atTokenStart = true
+                } else if atTokenStart {
+                    offsets.append(index)
+                    atTokenStart = false
+                }
+            }
+            return offsets
+        }
+
+        let key = input as NSString
+        if let cached = syllableOffsetsCache.object(forKey: key) as? [Int] {
+            return cached
+        }
+
+        let spaced = transformToSpacedPinyin(input).lowercased()
+        var offsets: [Int] = []
+        var cursor = 0
+        for syllable in spaced.split(separator: " ", omittingEmptySubsequences: true) {
+            offsets.append(cursor)
+            cursor += syllable.count
+        }
+
+        syllableOffsetsCache.setObject(offsets as NSArray, forKey: key)
+        return offsets
+    }
+
     /// Clear all cached pinyin results. Primarily used by tests.
     static func clearCache() {
         pinyinCache.removeAllObjects()
         initialsCache.removeAllObjects()
+        syllableOffsetsCache.removeAllObjects()
     }
 
     // MARK: - Internals

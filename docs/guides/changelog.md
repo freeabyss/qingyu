@@ -18,6 +18,12 @@ All notable changes to Qingyu (清羽) are documented here. The format is based 
   (its UI tests skip while disabled).
 - **Reversed the four action icons on the capture toolbar's right side.**
   Order is now 关闭 / 贴图 / 保存 / 复制 (previously 复制 / 保存 / 贴图 / 关闭).
+- **Pinyin substring matching now aligns to syllable starts.** Typing a plain
+  English word no longer recalls unrelated Chinese entries: "anti" used to
+  surface every 剪贴板 command because it sits mid-string inside
+  j·anti·eban (剪贴板); a pinyin-contains hit now requires the query to start
+  at a syllable's first letter ("tieban" / "ban" still match). Prefix and
+  initials matching are unchanged.
 
 ## [0.4.217] - 2026-11-21
 

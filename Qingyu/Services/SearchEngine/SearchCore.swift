@@ -602,7 +602,7 @@ struct SearchTextMatcher {
             // Avoid re-matching the original Latin letters via pinyin identity.
             if !pinyin.isEmpty,
                pinyin != normalizedText,
-               pinyin.contains(normalizedQuery) { return .pinyinContains }
+               pinyinStartsSyllable(normalizedQuery, in: pinyin, of: candidate.text) { return .pinyinContains }
 
             for alias in candidate.aliases {
                 let aliasPinyin = PinyinHelper.toPinyin(alias)
@@ -611,12 +611,28 @@ struct SearchTextMatcher {
                 if !aliasInitials.isEmpty, aliasInitials.hasPrefix(normalizedQuery) { return .initials }
                 if !aliasPinyin.isEmpty,
                    normalize(aliasPinyin) != normalize(alias),
-                   aliasPinyin.contains(normalizedQuery) { return .pinyinContains }
+                   pinyinStartsSyllable(normalizedQuery, in: aliasPinyin, of: alias) { return .pinyinContains }
             }
         }
 
         if aliasContainsOnly { return .aliasContains }
         return nil
+    }
+
+    /// 拼音「包含」只认音节起始（0.4.219）：查询必须从某个音节的第一个字母
+    /// 开始命中。跨音节中段的字母串是噪声——用户报告输入 "anti" 召回全部
+    /// 「剪贴板」命令，而它只是 j·anti·eban 的中段；"tieban" / "ban" 仍命中
+    /// （对齐 tie / ban 的音节起点），前缀与首字母路径不受影响。
+    private static func pinyinStartsSyllable(_ query: String, in pinyin: String, of sourceText: String) -> Bool {
+        guard pinyin.contains(query) else { return false }
+        let offsets = PinyinHelper.toSyllableStartOffsets(sourceText)
+        for offset in offsets {
+            guard offset <= pinyin.count,
+                  let start = pinyin.index(pinyin.startIndex, offsetBy: offset, limitedBy: pinyin.endIndex)
+            else { continue }
+            if pinyin.suffix(from: start).hasPrefix(query) { return true }
+        }
+        return false
     }
 
     /// True when `query` starts a whitespace/hyphen-separated segment
