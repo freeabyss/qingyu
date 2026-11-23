@@ -278,10 +278,12 @@ final class RegionDraftToolbarTests: XCTestCase {
         content.onAction = { received.append($0) }
 
         let expected: [ScreenshotToolbarAction] = AnnotationTool.toolbarTools.map { .annotate($0) }
-            + [.copy, .save, .pin, .cancel]
+            + RegionToolbarView.actionActions
         XCTAssertEqual(content.buttonCountForTesting, expected.count, "工具条必须包含全部动作按钮")
 
-        // 分组：工具在左、复制/保存/贴图/关闭在右，中间留出分隔线位置。
+        // 分组：工具在左、动作（关闭/贴图/保存/复制，0.4.218 逆转）在右，中间留出分隔线位置。
+        // 顺序断言直接以 RegionToolbarView.actionActions 为准：顺序是产品决策，
+        // 测试锁「工具左、动作右 + 与声明的动作序列逐位一致」，不把具体排列再抄一遍。
         let lastTool = try XCTUnwrap(content.buttonForTesting(AnnotationTool.toolbarTools.count - 1))
         let firstAction = try XCTUnwrap(content.buttonForTesting(AnnotationTool.toolbarTools.count))
         XCTAssertLessThan(lastTool.frame.maxX, firstAction.frame.minX, "动作按钮必须在全部工具按钮的右侧")

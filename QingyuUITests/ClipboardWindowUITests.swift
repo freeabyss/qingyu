@@ -160,6 +160,11 @@ final class ClipboardWindowUITests: XCTestCase {
     /// false（`entries[id]` 缺失时返回 false 而非默认值），按钮永远无效。
     /// 剪贴板窗口 `show()` 必须像设置窗口 / 命令栏一样先 `registerBuiltInPlugins()`。
     func testTCUI024EnableButtonWorksWhenOpenedDuringOnboarding() throws {
+        // 0.4.218 起向导下线：`--uitest-reset-onboarding` 不再让启动停留在
+        // 「插件未注册」阶段（launch 无条件走 startFullExperienceServices），
+        // 「引导期打开禁用页」这一前置场景不可达，用例暂缓；工厂级保证仍有
+        // 单测 testMakeClipboardListViewModelRegistersBuiltInPlugins 锁着。
+        try XCTSkipUnless(UITestOnboardingGate.enabled, "向导已下线（FeatureGate），引导期场景不可达")
         let tmpDir = makeTmpDir(for: "TC-UI-024")
         app.launchArguments = baseArgs(tmpDir: tmpDir)
             + ["--uitest-reset-onboarding", "--uitest-trigger", "openClipboard"]

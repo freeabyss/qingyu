@@ -1115,9 +1115,9 @@ final class RegionToolbarView: NSView {
         AnnotationTool.toolbarTools.map { .annotate($0) }
     }
 
-    /// 右侧：复制 / 保存 / 贴图 / 关闭。
+    /// 右侧：关闭 / 贴图 / 保存 / 复制（0.4.218 用户要求逆转原「复制 / 保存 / 贴图 / 关闭」）。
     static var actionActions: [ScreenshotToolbarAction] {
-        [.copy, .save, .pin, .cancel]
+        [.cancel, .pin, .save, .copy]
     }
 
     /// 按钮顺序：工具在左、动作在右，中间一条竖线。

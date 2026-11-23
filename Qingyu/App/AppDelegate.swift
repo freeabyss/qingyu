@@ -87,9 +87,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         container.statusItemController.install()
         setupGlobalShortcuts()
 
-        if isOnboardingCompleted {
+        // 向导关闭（FeatureGate.onboardingEnabled == false）时视同已完成：
+        // 首启直接进入完整体验，权限引导改由完全磁盘访问启动弹窗承担。
+        // 单测宿主例外：保持旧行为（不启服务、不弹引导窗）——宿主一旦
+        // startFullExperienceServices 会同步登录项、起剪贴板轮询，FDA 引导窗的
+        // runModal 更会直接卡死测试会话（实测 CaptureSessionControllerTests 崩溃重启）。
+        #if DEBUG
+        let runningUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        let runningUnitTests = false
+        #endif
+        if isOnboardingCompleted || (!FeatureGate.onboardingEnabled && !runningUnitTests) {
             startFullExperienceServices()
-            presentFullDiskAccessGuidanceIfNeeded()
+            if !runningUnitTests {
+                presentFullDiskAccessGuidanceIfNeeded()
+            }
         } else {
             showOnboardingWindow()
         }
@@ -287,6 +299,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @MainActor
     private func showOnboardingWindow() {
+        // 向导已下线（FeatureGate）：所有入口（首启、--uitest-trigger openOnboarding）
+        // 一律 no-op，代码保留待开关恢复。
+        guard FeatureGate.onboardingEnabled else { return }
         guard onboardingWindow == nil else {
             onboardingWindow?.makeKeyAndOrderFront(nil)
             activateApp()

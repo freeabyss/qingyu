@@ -1,5 +1,11 @@
 import XCTest
 
+/// UI 测试目标无法 `@testable import` 应用模块，向导开关在此镜像一份；
+/// 与 `FeatureGate.onboardingEnabled` 同步维护（改那边必改这边）。
+enum UITestOnboardingGate {
+    static let enabled = false
+}
+
 /// TC-UI-001~010：Onboarding UI 用例（v1.2.1 AC-01/06/07/08/09/10/11/12）。
 ///
 /// 严格对照 `docs/iterations/v1.2.1/test/cases.md` 实现。通用约定见 cases.md §0：
@@ -15,6 +21,9 @@ final class OnboardingUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        // 0.4.218 起向导下线（FeatureGate.onboardingEnabled == false），全部用例
+        // 暂缓执行（1.0.0 隐藏截图功能时的同一惯例）；开关恢复后自动回归。
+        try XCTSkipUnless(UITestOnboardingGate.enabled, "开始向导已下线（FeatureGate.onboardingEnabled = false），向导用例暂缓")
     }
 
     override func tearDownWithError() throws {

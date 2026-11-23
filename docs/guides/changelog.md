@@ -7,6 +7,18 @@ All notable changes to Qingyu (清羽) are documented here. The format is based 
 
 ## [Unreleased]
 
+### Changed
+
+- **Onboarding wizard removed.** First launch now goes straight into the full
+  experience (settings defaults already match what the wizard wrote); permission
+  guidance is carried by the Full Disk Access launch dialog, the
+  screen-recording recovery dialog at the screenshot entry, and the Settings
+  permissions section. The wizard code is retained behind
+  `FeatureGate.onboardingEnabled = false` and returns by flipping the flag
+  (its UI tests skip while disabled).
+- **Reversed the four action icons on the capture toolbar's right side.**
+  Order is now 关闭 / 贴图 / 保存 / 复制 (previously 复制 / 保存 / 贴图 / 关闭).
+
 ## [0.4.217] - 2026-11-21
 
 ### Added
