@@ -23401,31 +23401,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Note: this is a development build with an ad-hoc signature. macOS records this permission per code hash, so it stops matching every time the app is rebuilt. If System Settings already lists Qingyu, remove that entry first, then grant it again for this build."
+            "value" : "Note: this is a development build with an ad-hoc signature. macOS records this permission per code hash, so it stops matching every time the app is rebuilt. If System Settings already lists Qingyu, choosing “Relaunch Qingyu” clears that stale entry automatically (via tccutil) — then trigger a screenshot once to re-register this build and grant it again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "说明：当前是 ad-hoc 签名的开发构建。macOS 按代码哈希记录该权限，因此每次重新编译后旧授权都会失效。若系统设置里已有旧的「清羽」条目，请先移除它，再为本构建重新授权。"
+            "value" : "说明：当前是 ad-hoc 签名的开发构建。macOS 按代码哈希记录该权限，因此每次重新编译后旧授权都会失效。若系统设置里已有旧的「清羽」条目，点「重新启动清羽」会自动清除失效条目（通过 tccutil）——重启后再触发一次截图即可重新登记，然后为本构建重新授权。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "說明：目前是 ad-hoc 簽章的開發版本。macOS 會依程式碼雜湊記錄此權限，因此每次重新建置後舊授權就會失效。若系統設定中已有舊的「清羽」項目，請先將它移除，再為此版本重新授權。"
+            "value" : "說明：目前是 ad-hoc 簽章的開發版本。macOS 會依程式碼雜湊記錄此權限，因此每次重新建置後舊授權就會失效。若系統設定中已有舊的「清羽」項目，點按「重新啟動清羽」會自動清除失效項目（透過 tccutil）——重新啟動後再觸發一次螢幕截圖即可重新登錄，然後為此版本重新授權。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "注記：これは ad-hoc 署名の開発ビルドです。macOS はこの権限をコードハッシュ単位で記録するため、再ビルドのたびに一致しなくなります。システム設定に「Qingyu」の項目がすでにある場合は、まずそれを削除してから、このビルドに対して改めて許可してください。"
+            "value" : "注記：これは ad-hoc 署名の開発ビルドです。macOS はこの権限をコードハッシュ単位で記録するため、再ビルドのたびに一致しなくなります。システム設定に「Qingyu」の項目がすでにある場合は、「Qingyu を再起動」を選ぶと tccutil により無効になった項目を自動的に削除します。再起動後にスクリーンショットを一度実行して再登録し、このビルドに対して改めて許可してください。"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remarque : il s'agit d'une version de développement avec une signature ad hoc. macOS enregistre cette autorisation par hachage de code, elle ne correspond donc plus à chaque recompilation de l'app. Si Réglages Système liste déjà Qingyu, supprimez d'abord cette entrée, puis accordez-la à nouveau pour cette version."
+            "value" : "Remarque : il s'agit d'une version de développement avec une signature ad hoc. macOS enregistre cette autorisation par hachage de code, elle ne correspond donc plus à chaque recompilation de l'app. Si Réglages Système liste déjà Qingyu, choisir « Relancer Qingyu » supprime automatiquement l'entrée obsolète (via tccutil) — déclenchez ensuite une capture d'écran pour réenregistrer cette version, puis accordez-la à nouveau."
           }
         }
       }

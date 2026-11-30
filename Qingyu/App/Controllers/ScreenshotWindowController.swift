@@ -355,6 +355,17 @@ final class ScreenshotWindowController {
         case .openSystemSettings:
             permissionService.openSystemSettings(for: .screenRecording)
         case .relaunch:
+            // ad-hoc 构建且本构建仍未授权时，TCC 里只可能剩失效旧条目；
+            // 先清掉再重启，否则重启后依然读到失配授权，用户只能对着
+            // 系统设置里那条“看似已开实则无效”的旧条目反复开关。
+            if ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch(
+                isCurrentlyAuthorized: permissionService.status(for: .screenRecording).isAuthorized,
+                signature: PermissionService.appSignatureStatus()
+            ) {
+                let bundleID = Bundle.main.bundleIdentifier ?? "com.freeabyss.qingyu"
+                let succeeded = PermissionService.resetScreenCaptureAuthorization(bundleID: bundleID)
+                logger.info("TCC reset before relaunch: \(succeeded, privacy: .public)")
+            }
             AppRelauncher.relaunch()
         case .cancel:
             break

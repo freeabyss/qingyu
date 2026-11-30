@@ -131,6 +131,20 @@ enum ScreenRecordingRecovery {
     /// 展示给用户的操作顺序（即 NSAlert 的按钮顺序）：先给「去授权」，再给
     /// 「让授权生效」，最后才是取消。
     static let actions: [Action] = [.openSystemSettings, .relaunch, .cancel]
+
+    /// 重启前是否应先清掉本应用在 TCC 里的登记。
+    ///
+    /// 只在两个条件同时成立时执行：当前构建**仍未授权**（说明系统设置里的
+    /// 条目要么是旧构建的失效条目、要么压根没有，清掉不会误删有效授权），
+    /// 且为 ad-hoc 签名（正式签名的授权按 Team 记录，不存在失效旧条目）。
+    static func shouldResetTCCBeforeRelaunch(isCurrentlyAuthorized: Bool, signature: AppSignatureStatus) -> Bool {
+        !isCurrentlyAuthorized && signature.isAdhoc
+    }
+
+    /// `tccutil reset ScreenCapture <bundleID>` 的参数形式（供执行器与测试共用）。
+    static func tccResetArguments(bundleID: String) -> [String] {
+        ["reset", "ScreenCapture", bundleID]
+    }
 }
 
 // MARK: - Screen-recording consent flow
@@ -334,6 +348,32 @@ final class PermissionService: PermissionServiceProtocol {
     }
 
     // MARK: - Full Disk Access
+
+    /// 生产实现执行 `/usr/bin/tccutil`；测试替换成记录调用的闭包，不碰真实 TCC。
+    /// 声明为 `nonisolated(unsafe)` 仅供测试改写；生产路径只读。
+    nonisolated(unsafe) static var tccResetExecutor: ([String]) -> Bool = { arguments in
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        process.arguments = arguments
+        do {
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        } catch {
+            return false
+        }
+    }
+
+    /// 清掉本应用在 TCC 数据库里的屏幕录制登记（含按旧代码哈希登记的失效条目）。
+    ///
+    /// ad-hoc 构建每次重编译后，系统设置里那条「看似已开启」的旧条目不再匹配
+    /// 当前构建，用户反复开关也无效；`tccutil reset` 按 bundle ID 清掉全部旧条目，
+    /// 下一次截图入口重新触发同意流程时按当前哈希重新登记，一次授权即可生效。
+    @discardableResult
+    static func resetScreenCaptureAuthorization(bundleID: String) -> Bool {
+        let succeeded = tccResetExecutor(ScreenRecordingRecovery.tccResetArguments(bundleID: bundleID))
+        return succeeded
+    }
 
     /// 完全磁盘访问的探测实现。系统没有公开的查询/申请 API（连 tccd 预检都没有），
     /// 社区通行做法：TCC 数据库文件本身受完全磁盘访问保护——未授权时 open 返回

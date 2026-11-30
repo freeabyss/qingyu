@@ -157,6 +157,85 @@ final class AppSearchSourceTests: XCTestCase {
         XCTAssertEqual(stat?.useCount, 1)
     }
 
+    func testRefreshIndexPicksUpNewlyInstalledApp() async throws {
+        let apps = temporaryRoot.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: apps, withIntermediateDirectories: true)
+        try makeApp(named: "Old Timer", bundleID: "com.example.oldtimer", in: apps)
+
+        let source = makeSource(searchDirectories: [apps])
+        await source.rebuildIndex()
+        let before = await source.search(query: "Fresh")
+        XCTAssertTrue(before.isEmpty)
+
+        // 用户刚安装的新应用：重建索引后必须立刻可搜。
+        try makeApp(named: "Fresh Install", bundleID: "com.example.fresh", in: apps)
+        await source.refreshIndex()
+
+        let after = await source.search(query: "Fresh")
+        XCTAssertEqual(after.first?.title, "Fresh Install")
+        XCTAssertEqual(after.first?.id.rawValue, "app:com.example.fresh")
+    }
+
+    /// /Applications 下的条目可以是指向别处（Homebrew Caskroom、外置卷）的符号链接；
+    /// 允许性判断不得解析末段 .app 的符号链接，否则这类应用会被误判越界而永远搜不到。
+    func testSymlinkedAppBundleInsideWatchedDirectoryIsIndexed() async throws {
+        let apps = temporaryRoot.appendingPathComponent("Applications", isDirectory: true)
+        let realLocation = temporaryRoot.appendingPathComponent("Caskroom", isDirectory: true)
+        try FileManager.default.createDirectory(at: apps, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: realLocation, withIntermediateDirectories: true)
+        let realApp = try makeApp(named: "Linked App", bundleID: "com.example.linked", in: realLocation)
+
+        let linkURL = apps.appendingPathComponent("Linked App.app", isDirectory: true)
+        try FileManager.default.createSymbolicLink(at: linkURL, withDestinationURL: realApp)
+
+        let source = makeSource(searchDirectories: [apps])
+        await source.rebuildIndex()
+
+        let results = await source.search(query: "Linked")
+        XCTAssertEqual(results.first?.title, "Linked App")
+        let indexed = source.application(for: ApplicationID(rawValue: "com.example.linked"))
+        // 索引保留的是**未解析符号链接**的原始路径（末段 .app 原样），
+        // 但路径拼写（/var vs /private/var）必须先统一规范化再比较。
+        let normalize = { (url: URL) -> String in
+            url.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+                .appendingPathComponent("Linked App.app").path
+        }
+        XCTAssertEqual(indexed.map { normalize($0.path) }, normalize(linkURL))
+    }
+
+    /// 模拟 FSEvents 回调：去抖窗口内的连续事件只触发一次重建回调。
+    func testDirectoryChangeWatcherDebouncesBurstIntoSingleCallback() throws {
+        let watcher = AppDirectoryChangeWatcher(directories: [temporaryRoot], debounceInterval: 0.2)
+        let exp = expectation(description: "single callback after burst")
+        exp.assertForOverFulfill = true
+        var callbackCount = 0
+        watcher.onDirectoryChanged = {
+            callbackCount += 1
+            exp.fulfill()
+        }
+        watcher.handleEvents()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { watcher.handleEvents() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { watcher.handleEvents() }
+
+        wait(for: [exp], timeout: 3)
+        XCTAssertEqual(callbackCount, 1)
+    }
+
+    /// 真实 FSEvents 链路：在受监控目录里写入文件，回调应在去抖窗口后被触发。
+    func testRealFileSystemChangeTriggersWatcherCallback() throws {
+        let watched = temporaryRoot.appendingPathComponent("Watched", isDirectory: true)
+        try FileManager.default.createDirectory(at: watched, withIntermediateDirectories: true)
+        let watcher = AppDirectoryChangeWatcher(directories: [watched], debounceInterval: 0.5)
+        let exp = expectation(description: "callback on real fs event")
+        watcher.onDirectoryChanged = { exp.fulfill() }
+        watcher.start()
+        defer { watcher.stop() }
+
+        try Data("probe".utf8).write(to: watched.appendingPathComponent("probe.file"))
+
+        wait(for: [exp], timeout: 10)
+    }
+
     private func makeSource(searchDirectories: [URL]) -> AppSearchSource {
         AppSearchSource(
             searchDirectories: searchDirectories,

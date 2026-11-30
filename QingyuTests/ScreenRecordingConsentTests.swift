@@ -162,4 +162,71 @@ final class ScreenRecordingConsentTests: XCTestCase {
         private(set) var count = 0
         func record() { count += 1 }
     }
+
+    // MARK: - 重启前的 tccutil 清理（用户报告 2026-11-30：授权后仍偶尔提示未授权）
+
+    /// ad-hoc 构建每次重编译后，TCC 里按旧代码哈希登记的条目就失效了——系统设置
+    /// 里那条「看似已开实则无效」的旧条目正是「授权了还提示没授权」的根源。
+    /// 重启前自动 `tccutil reset` 可以清掉它；但**绝不能在已授权时清**——
+    /// 那会误删用户刚授予的有效授权。
+    func testShouldResetTCCBeforeRelaunchOnlyForUnauthorizedAdhocBuilds() {
+        XCTAssertTrue(
+            ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch(
+                isCurrentlyAuthorized: false,
+                signature: .adhoc
+            ),
+            "ad-hoc 且未授权：系统设置里的条目是失效旧条目，应当清掉"
+        )
+        XCTAssertFalse(
+            ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch(
+                isCurrentlyAuthorized: true,
+                signature: .adhoc
+            ),
+            "当前构建已授权：清掉会把用户刚授予的权限误删"
+        )
+        XCTAssertFalse(
+            ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch(
+                isCurrentlyAuthorized: false,
+                signature: .signed(teamIdentifier: "TEAM")
+            ),
+            "正式签名按 Team 记录授权，不存在失效旧条目，不得清"
+        )
+        XCTAssertFalse(
+            ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch(
+                isCurrentlyAuthorized: false,
+                signature: .unknown
+            ),
+            "签名状态未知时不清理，避免误伤"
+        )
+    }
+
+    func testTCCResetArgumentsFollowTCCUtilSyntax() {
+        XCTAssertEqual(
+            ScreenRecordingRecovery.tccResetArguments(bundleID: "com.freeabyss.qingyu"),
+            ["reset", "ScreenCapture", "com.freeabyss.qingyu"]
+        )
+    }
+
+    /// 执行器契约：参数按 `tccResetArguments` 透传，退出状态映射为返回值。
+    func testResetScreenCaptureAuthorizationDelegatesToExecutorAndReportsResult() {
+        let originalExecutor = PermissionService.tccResetExecutor
+        defer { PermissionService.tccResetExecutor = originalExecutor }
+
+        var receivedArguments: [String] = []
+        PermissionService.tccResetExecutor = { arguments in
+            receivedArguments = arguments
+            return true
+        }
+
+        let succeeded = PermissionService.resetScreenCaptureAuthorization(bundleID: "com.freeabyss.qingyu")
+
+        XCTAssertTrue(succeeded)
+        XCTAssertEqual(
+            receivedArguments,
+            ScreenRecordingRecovery.tccResetArguments(bundleID: "com.freeabyss.qingyu")
+        )
+
+        PermissionService.tccResetExecutor = { _ in false }
+        XCTAssertFalse(PermissionService.resetScreenCaptureAuthorization(bundleID: "com.freeabyss.qingyu"))
+    }
 }

@@ -279,6 +279,7 @@ final class AppSearchSource: AppSourceProtocol, IndexReadinessReporting {
     private var apps: [ApplicationIndexItem] = []
     private var isReady = false
     private var refreshTimer: Timer?
+    private var changeWatcher: AppDirectoryChangeWatcher?
 
     init(
         searchDirectories: [URL] = AppSearchSource.defaultSearchDirectories(),
@@ -300,11 +301,13 @@ final class AppSearchSource: AppSourceProtocol, IndexReadinessReporting {
 
         if schedulesRefresh {
             schedulePeriodicRefresh()
+            startDirectoryWatcher()
         }
     }
 
     deinit {
         refreshTimer?.invalidate()
+        changeWatcher?.stop()
     }
 
     static func defaultSearchDirectories(homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser) -> [URL] {
@@ -385,15 +388,29 @@ final class AppSearchSource: AppSourceProtocol, IndexReadinessReporting {
         for directory in allowedSearchDirectories {
             guard isAllowedSearchDirectory(directory) else { continue }
             for appURL in findAppBundles(in: directory) {
-                let standardized = Self.standardizedDirectory(appURL)
-                guard isAllowedApplicationURL(standardized) else { continue }
-                let key = standardized.path
+                guard isAllowedApplicationURL(Self.allowedCandidate(for: appURL)) else { continue }
+                let key = Self.standardizedDirectory(appURL).path
                 if seen.insert(key).inserted {
-                    paths.append(standardized)
+                    paths.append(appURL)
                 }
             }
         }
         return paths
+    }
+
+    /// 允许性判断用的候选路径：只解析**祖先目录**里的符号链接（如 macOS 的
+    /// /var ↔ /private/var、/tmp → /private/tmp），保留末段 .app 组件原样。
+    ///
+    /// 两处坑决定了必须这样拆开：
+    /// 1. 整条 `resolvingSymlinksInPath` 会把 /Applications 下指向别处
+    ///    （Homebrew Caskroom、外置卷）的符号链接条目解析出受监控目录，
+    ///    被前缀判断误杀，这类应用永远搜不到；
+    /// 2. 枚举器给出的路径拼写（/private/var/...）与本方法解析出的根目录拼写
+    ///    （/var/...）可能不一致，祖先必须统一规范化后再比前缀，否则按拼写
+    ///    而非位置误判。
+    private static func allowedCandidate(for appURL: URL) -> URL {
+        standardizedDirectory(appURL.deletingLastPathComponent())
+            .appendingPathComponent(appURL.lastPathComponent)
     }
 
     private func findAppBundles(in directory: URL) -> [URL] {
@@ -425,7 +442,8 @@ final class AppSearchSource: AppSourceProtocol, IndexReadinessReporting {
     }
 
     private func readApplicationIndexItem(from appURL: URL) async -> ApplicationIndexItem? {
-        guard appURL.pathExtension.lowercased() == "app", isAllowedApplicationURL(appURL) else { return nil }
+        guard appURL.pathExtension.lowercased() == "app",
+              isAllowedApplicationURL(Self.allowedCandidate(for: appURL)) else { return nil }
 
         let bundle = Bundle(url: appURL)
         let info = bundle?.infoDictionary ?? readInfoPlist(at: appURL)
@@ -491,11 +509,13 @@ final class AppSearchSource: AppSourceProtocol, IndexReadinessReporting {
         return allowedSearchDirectories.contains { $0.path == path }
     }
 
+    /// 调用方负责先把祖先目录的符号链接规范化（见 `scanApplicationPaths`），
+    /// 这里做纯前缀/后缀判断，不再解析符号链接，以免把符号链接安装的应用误判为越界。
     private func isAllowedApplicationURL(_ appURL: URL) -> Bool {
-        let standardizedPath = Self.standardizedDirectory(appURL).path
+        let path = appURL.path
         return allowedSearchDirectories.contains { root in
             let rootPath = root.path.hasSuffix("/") ? root.path : root.path + "/"
-            return standardizedPath.hasPrefix(rootPath) && standardizedPath.hasSuffix(".app")
+            return path.hasPrefix(rootPath) && path.hasSuffix(".app")
         }
     }
 
@@ -697,6 +717,117 @@ final class AppSearchSource: AppSourceProtocol, IndexReadinessReporting {
                 await self?.refreshIndex()
             }
         }
+    }
+
+    /// 应用目录的秒级变化监听：刚安装的应用不等 5 分钟兜底 Timer，几秒内即可被搜到。
+    private func startDirectoryWatcher() {
+        let watcher = AppDirectoryChangeWatcher(directories: allowedSearchDirectories)
+        watcher.onDirectoryChanged = { [weak self] in
+            Task.detached(priority: .utility) { [weak self] in
+                await self?.refreshIndex()
+            }
+        }
+        watcher.start()
+        changeWatcher = watcher
+    }
+}
+
+// MARK: - Directory change watcher
+
+/// 监听应用目录（/Applications 等）的文件系统变化，去抖后触发一次重建。
+///
+/// 之前只有 300 秒的兜底 Timer，刚安装的应用最长要等 5 分钟才进入索引，
+/// 用户感知就是「装了搜不到」。FSEvents 的延迟在秒级；去抖用于吸收安装器
+/// 短时间内的连续写入（复制一个 .app 会产生大量事件），避免连环重建。
+///
+/// FSEvents 回调运行在私有队列上；`onDirectoryChanged` 里派发 `Task.detached`
+/// 的重活（扫描 + 读 Info.plist + 查 Core Data），不占回调队列。
+final class AppDirectoryChangeWatcher {
+    var onDirectoryChanged: (() -> Void)?
+
+    private let directories: [String]
+    private let debounceInterval: TimeInterval
+    private let eventQueue = DispatchQueue(label: "com.freeabyss.qingyu.appSearchDirectoryWatcher")
+    private var stream: FSEventStreamRef?
+    private var pendingReload: DispatchWorkItem?
+
+    init(directories: [URL], debounceInterval: TimeInterval = 2.0) {
+        self.directories = directories.map(\.path)
+        self.debounceInterval = debounceInterval
+    }
+
+    deinit {
+        stop()
+    }
+
+    func start() {
+        guard stream == nil, !directories.isEmpty else { return }
+
+        // passRetained 让流的生存期持有一条强引用：回调可能晚于外部丢弃本对象，
+        // `stop()` 里再显式 release（见下），保证回调触发时指针必然有效。
+        var context = FSEventStreamContext(
+            version: 0,
+            info: Unmanaged.passRetained(self).toOpaque(),
+            retain: nil,
+            release: nil,
+            copyDescription: nil
+        )
+        let flags = FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes)
+            | FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents)
+        guard let created = FSEventStreamCreate(
+            kCFAllocatorDefault,
+            { _, info, _, _, _, _ in
+                guard let info else { return }
+                let watcher = Unmanaged<AppDirectoryChangeWatcher>.fromOpaque(info).takeUnretainedValue()
+                watcher.handleEvents()
+            },
+            &context,
+            directories as CFArray,
+            FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+            1.0,
+            flags
+        ) else {
+            Unmanaged.passUnretained(self).release()
+            return
+        }
+
+        FSEventStreamSetDispatchQueue(created, eventQueue)
+        guard FSEventStreamStart(created) else {
+            FSEventStreamSetDispatchQueue(created, nil)
+            FSEventStreamRelease(created)
+            Unmanaged.passUnretained(self).release()
+            return
+        }
+        stream = created
+    }
+
+    func stop() {
+        guard let stream else { return }
+        self.stream = nil
+        eventQueue.sync {
+            FSEventStreamStop(stream)
+            FSEventStreamSetDispatchQueue(stream, nil)
+            FSEventStreamInvalidate(stream)
+        }
+        FSEventStreamRelease(stream)
+        // 配对释放 `start()` 里 passRetained 的强引用；须在流释放后执行。
+        Unmanaged.passUnretained(self).release()
+    }
+
+    /// FSEvents 回调与测试共用的入口：合并去抖窗口内的事件，只触发一次重建。
+    func handleEvents() {
+        eventQueue.async { self.scheduleReloadAfterDebounce() }
+    }
+
+    private func scheduleReloadAfterDebounce() {
+        pendingReload?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.pendingReload?.isCancelled == false else { return }
+            self.pendingReload = nil
+            self.onDirectoryChanged?()
+        }
+        pendingReload = work
+        eventQueue.asyncAfter(deadline: .now() + debounceInterval, execute: work)
     }
 }
 
