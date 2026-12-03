@@ -96,10 +96,10 @@ final class JadeDesignTokenTests: XCTestCase {
     /// NSWorkspace 的读数），所以这里直接验证「两档 alpha 的对比度差异」——
     /// 只要 0.2 明显强于 0.08，开关就是有效的。
     func testIncreasedContrastBorderIsStronger() {
-        let surface: UInt32 = 0xFCFCFD
-        // 纯黑以 alpha 叠在接近白色的 surface1 上：结果灰度 = (1 - alpha) * 252
-        let normalBorder: UInt32 = UInt32(((1.0 - 0.08) * 252.0).rounded())
-        let contrastBorder: UInt32 = UInt32(((1.0 - 0.2) * 252.0).rounded())
+        let surface: UInt32 = 0xF7F5F1
+        // 纯黑以 alpha 叠在暖纸 surface1 上：逐通道结果 = (1 - alpha) * 通道值
+        let normalBorder = blend(foreground: 0x000000, background: surface, alpha: 0.08)
+        let contrastBorder = blend(foreground: 0x000000, background: surface, alpha: 0.2)
         XCTAssertLessThan(
             contrast(normalBorder, surface), contrast(contrastBorder, surface),
             "增强对比度档的边框必须比常规档更强"
@@ -108,16 +108,15 @@ final class JadeDesignTokenTests: XCTestCase {
 
     /// 文字令牌在两种模式下都必须达到正文 4.5:1。
     ///
-    /// textSecondary / textTertiary 原先直接绑定 NSColor.secondaryLabelColor，
-    /// 浅色模式下只有 3.18 / 3.2 —— 而它们承担副标题、说明与占位文字。
-    /// 这里锁死「浅色显式值 + 深色系统值」都不会掉到 AA 以下。
+    /// 换暖纸 #F7F5F1 后原 #737373 / #6E6E6E 分别只剩 4.35 / 4.68:1，
+    /// 已加深为 #6D6D6D / #686868。这里锁死「浅色显式值 + 深色系统值」都不会掉到 AA 以下。
     func testTextTokenContrastMeetsWCAGAA() {
-        let lightSurface: UInt32 = 0xFCFCFD
-        let darkSurface: UInt32 = 0x202226
+        let lightSurface: UInt32 = 0xF7F5F1
+        let darkSurface: UInt32 = 0x211F1D
 
         // 浅色显式值（与 JadeColor 定义保持一致）
-        XCTAssertGreaterThanOrEqual(contrast(0x737373, lightSurface), 4.5, "textSecondary 浅色")
-        XCTAssertGreaterThanOrEqual(contrast(0x6E6E6E, lightSurface), 4.5, "textTertiary 浅色")
+        XCTAssertGreaterThanOrEqual(contrast(0x6D6D6D, lightSurface), 4.5, "textSecondary 浅色")
+        XCTAssertGreaterThanOrEqual(contrast(0x686868, lightSurface), 4.5, "textTertiary 浅色")
         XCTAssertGreaterThanOrEqual(contrast(0x000000, lightSurface), 4.5, "textPrimary 浅色")
 
         // 深色系统次要色的典型值
@@ -130,25 +129,24 @@ final class JadeDesignTokenTests: XCTestCase {
     /// focusBorder 原为 primary 65% 不透明，在 surface2 上只有 2.73:1。
     /// 焦点描边是键盘用户判断焦点位置的唯一依据，太淡等于没有。
     func testFocusBorderMeetsNonTextContrast() {
-        let surface2Light: UInt32 = 0xF3F4F6
+        let surface2Light: UInt32 = 0xEFEEE9
         // primary light #4D6487 @ 75% on surface2
         let focusBorderLight = blend(foreground: 0x4D6487, background: surface2Light, alpha: 0.75)
         XCTAssertGreaterThanOrEqual(contrast(focusBorderLight, surface2Light), 3.0, "焦点描边 浅色")
 
-        let surface1Dark: UInt32 = 0x202226
+        let surface1Dark: UInt32 = 0x211F1D
         let focusBorderDark = blend(foreground: 0xB2C4DF, background: surface1Dark, alpha: 0.75)
         XCTAssertGreaterThanOrEqual(contrast(focusBorderDark, surface1Dark), 3.0, "焦点描边 深色")
     }
 
-    /// 结果行类型标签要能压在选中行的 primaryFill 浅蓝底上。
+    /// 结果行类型标签要能压在选中行的主色 10% 浅底上。
     ///
-    /// 用 textTertiary 的 #6E6E6E 时只有 4.07:1（低于小字 4.5:1），
-    /// 专用 typeLabel 令牌 #6A6A6A 在 primaryFill 上 4.64:1。
+    /// 换暖纸后旧值 #6A6A6A 在选中底上只剩 4.33:1，加深到 #616161 后为 4.96:1。
     func testTypeLabelContrastOnSelectionFill() {
-        let selectionFill = blend(foreground: 0x4D6487, background: 0xFCFCFD, alpha: 0.10)
-        XCTAssertGreaterThanOrEqual(contrast(0x6A6A6A, selectionFill), 4.5, "类型标签在选中行底色上")
-        // 记录旧值缺陷：textTertiary 在同一底色上不达标
-        XCTAssertLessThan(contrast(0x6E6E6E, selectionFill), 4.5)
+        let selectionFill = blend(foreground: 0x4D6487, background: 0xF7F5F1, alpha: 0.10)
+        XCTAssertGreaterThanOrEqual(contrast(0x616161, selectionFill), 4.5, "类型标签在选中行底色上")
+        // 记录旧值缺陷：换暖纸前使用的 #6A6A6A 在同一底色上不达标
+        XCTAssertLessThan(contrast(0x6A6A6A, selectionFill), 4.5)
     }
 
     /// JadePill 的文字要能在自身 15% 同色底上读清。
@@ -156,7 +154,7 @@ final class JadeDesignTokenTests: XCTestCase {
     /// 旧实现直接用系统语义色作文字色：success 1.92 / warning 1.90 /
     /// info 3.22 / danger 2.83，全部低于 4.5。改用深一档的 pillInk 色后达标。
     func testPillTextContrastOnTintedBackground() {
-        let surface: UInt32 = 0xFCFCFD
+        let surface: UInt32 = 0xF7F5F1
         let inks: [(String, UInt32)] = [
             ("primary", 0x3D5272),
             ("info", 0x005ABF),
@@ -193,8 +191,8 @@ final class JadeDesignTokenTests: XCTestCase {
     /// 旧实现直接用 systemRed：作文字在浅色底上仅 3.46:1（正文需 4.5），
     /// 作按钮填充时白字仅 3.55:1。dangerText / dangerFill 分别修好这两处。
     func testDangerTextAndFillContrast() {
-        let lightSurface: UInt32 = 0xFCFCFD
-        let darkSurface: UInt32 = 0x202226
+        let lightSurface: UInt32 = 0xF7F5F1
+        let darkSurface: UInt32 = 0x211F1D
         // 文字：浅色 #C62828 / 深色 #FF6B61
         XCTAssertGreaterThanOrEqual(contrast(0xC62828, lightSurface), 4.5, "dangerText 浅色")
         XCTAssertGreaterThanOrEqual(contrast(0xFF6B61, darkSurface), 4.5, "dangerText 深色")
@@ -211,11 +209,11 @@ final class JadeDesignTokenTests: XCTestCase {
     ///
     /// systemGreen 2.17:1、systemOrange 2.14:1（浅色底）——低于图标 3:1、文字 4.5:1。
     func testSemanticForegroundContrast() {
-        let lightSurface: UInt32 = 0xFCFCFD
-        let darkSurface: UInt32 = 0x202226
+        let lightSurface: UInt32 = 0xF7F5F1
+        let darkSurface: UInt32 = 0x211F1D
         // 文字门槛
         XCTAssertGreaterThanOrEqual(contrast(0x1B7F3B, lightSurface), 4.5, "successText 浅色")
-        XCTAssertGreaterThanOrEqual(contrast(0xB35C00, lightSurface), 4.5, "warningText 浅色")
+        XCTAssertGreaterThanOrEqual(contrast(0xA85400, lightSurface), 4.5, "warningText 浅色")
         XCTAssertGreaterThanOrEqual(contrast(0x0057B8, lightSurface), 4.5, "infoText 浅色")
         XCTAssertGreaterThanOrEqual(contrast(0x4ADE80, darkSurface), 4.5, "successText 深色")
         XCTAssertGreaterThanOrEqual(contrast(0xFFB340, darkSurface), 4.5, "warningText 深色")
@@ -255,46 +253,47 @@ final class JadeDesignTokenTests: XCTestCase {
     }
 
     func testBrandTextContrastMeetsWCAGAA() {
-        XCTAssertGreaterThanOrEqual(contrast(0x4D6487, 0xFCFCFD), 4.5, "浅色品牌文字 on surface1")
-        XCTAssertGreaterThanOrEqual(contrast(0xB2C4DF, 0x202226), 4.5, "深色品牌文字 on surface1")
+        XCTAssertGreaterThanOrEqual(contrast(0x4D6487, 0xF7F5F1), 4.5, "浅色品牌文字 on surface1")
+        XCTAssertGreaterThanOrEqual(contrast(0xB2C4DF, 0x211F1D), 4.5, "深色品牌文字 on surface1")
         XCTAssertGreaterThanOrEqual(contrast(0xFFFFFF, 0x4D6487), 4.5, "浅色白字 on actionFill")
         XCTAssertGreaterThanOrEqual(contrast(0xFFFFFF, 0x526B90), 4.5, "深色白字 on actionFill")
     }
 
     func testSelectedBorderContrastMeetsNonTextRequirement() {
-        let lightBorder = blend(foreground: 0x4D6487, background: 0xFCFCFD, alpha: 0.85)
-        let darkBorder = blend(foreground: 0xB2C4DF, background: 0x202226, alpha: 0.85)
-        XCTAssertGreaterThanOrEqual(contrast(lightBorder, 0xFCFCFD), 3.0, "浅色选中描边")
-        XCTAssertGreaterThanOrEqual(contrast(darkBorder, 0x202226), 3.0, "深色选中描边")
-        XCTAssertLessThan(contrast(0xECF0F6, 0xFCFCFD), 3.0, "仅浅底不足以辨识选中：此断言记录旧缺陷")
+        let lightBorder = blend(foreground: 0x4D6487, background: 0xF7F5F1, alpha: 0.85)
+        let darkBorder = blend(foreground: 0xB2C4DF, background: 0x211F1D, alpha: 0.85)
+        XCTAssertGreaterThanOrEqual(contrast(lightBorder, 0xF7F5F1), 3.0, "浅色选中描边")
+        XCTAssertGreaterThanOrEqual(contrast(darkBorder, 0x211F1D), 3.0, "深色选中描边")
+        XCTAssertLessThan(contrast(0xECF0F6, 0xF7F5F1), 3.0, "仅浅底不足以辨识选中：此断言记录旧缺陷")
     }
 
-    /// macOS 26+ 必须走系统 Liquid Glass 渲染路径。
+    /// 表面渲染后端与表面用途、系统版本的对应关系必须锁死。
     ///
+    /// - `.solid`（管理窗口）在任何系统版本都必须是实底纸面——Modern Classic 的主张；
+    /// - `.floating`（悬浮 HUD）在 macOS 26+ 必须使用 `NSGlassEffectView` 真玻璃，
+    ///   旧系统回退到材质叠加层。
     /// 0.4.211 之前的教训：唯一渲染路径是「材质 + 高不透明度 tint」，
-    /// 四个界面全部呈现实心深色面板，玻璃化名存实亡。这条锁死运行时后端
-    /// 与系统版本的对应关系，防止后续改动悄悄退回材质叠加层路径。
-    func testGlassSurfaceBackendMatchesOS() {
+    /// 四个界面全部呈现实心深色面板，玻璃化名存实亡。
+    func testSurfaceBackendMatchesKindAndOS() {
+        XCTAssertEqual(JadeSurfaceBackend.resolve(kind: .solid), .solidPaper, "管理窗口必须实底纸面")
         if #available(macOS 26.0, *) {
-            XCTAssertEqual(JadeGlassSurfaceBackend.current, .liquidGlass, "macOS 26+ 必须使用 NSGlassEffectView 真玻璃")
+            XCTAssertEqual(JadeSurfaceBackend.resolve(kind: .floating), .liquidGlass, "macOS 26+ 必须使用 NSGlassEffectView 真玻璃")
         } else {
-            XCTAssertEqual(JadeGlassSurfaceBackend.current, .materialFallback, "macOS < 26 应回退到材质叠加层")
+            XCTAssertEqual(JadeSurfaceBackend.resolve(kind: .floating), .materialFallback, "macOS < 26 应回退到材质叠加层")
         }
+        XCTAssertEqual(JadeSurfaceBackend.current, JadeSurfaceBackend.resolve(kind: .floating))
     }
 
     /// 玻璃染色与回退叠加层的透明度天花板：任何一档叠太高都会把玻璃盖死。
     ///
     /// 曾经 tint 叠到 α0.78~0.90，桌面最多透 14%~22%，观感是实心面板。
     /// 这里按档位锁死上限，调色可以微调数值，但不得突破天花板。
+    /// （`.solid` 路径不用玻璃染色，因此不再有「阅读档」天花板。）
     func testGlassTintsNeverCoverTheMaterial() {
         XCTAssertLessThan(resolvedAlpha(JadeGlass.tintNS, appearance: .darkAqua), 0.70, "回退 tint 深色 α 上限")
         XCTAssertLessThan(resolvedAlpha(JadeGlass.tintNS, appearance: .aqua), 0.70, "回退 tint 浅色 α 上限")
-        XCTAssertLessThan(resolvedAlpha(JadeGlass.tintOpaqueNS, appearance: .darkAqua), 0.85, "回退阅读档 深色 α 上限")
-        XCTAssertLessThan(resolvedAlpha(JadeGlass.tintOpaqueNS, appearance: .aqua), 0.85, "回退阅读档 浅色 α 上限")
         XCTAssertLessThan(resolvedAlpha(JadeGlass.liquidTintNS, appearance: .darkAqua), 0.25, "真玻璃染色 深色 α 上限")
         XCTAssertLessThan(resolvedAlpha(JadeGlass.liquidTintNS, appearance: .aqua), 0.25, "真玻璃染色 浅色 α 上限")
-        XCTAssertLessThan(resolvedAlpha(JadeGlass.liquidReadingTintNS, appearance: .darkAqua), 0.45, "真玻璃阅读档 深色 α 上限")
-        XCTAssertLessThan(resolvedAlpha(JadeGlass.liquidReadingTintNS, appearance: .aqua), 0.45, "真玻璃阅读档 浅色 α 上限")
     }
 
     /// 在指定外观下解析动态 NSColor 的 alpha 分量。

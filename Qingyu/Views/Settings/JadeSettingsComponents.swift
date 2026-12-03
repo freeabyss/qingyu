@@ -41,8 +41,8 @@ struct SettingsHeaderIcon: View {
 /// 设置内容组：安静的单层表面、细边界与统一的行间距。
 ///
 /// 行间分隔用 `JadeSettingsDivider`（自标签文字左缘 inset）；小节标题由
-/// `SettingsSection` 放在卡片外。玻璃语言下卡片是半透明浮层，
-/// 让窗口材质继续从内容组之间透出。
+/// `SettingsSection` 放在卡片外。纸墨语言下卡片是实底抬升面，
+/// 用发丝线边界与纸面区分，不再透出桌面。
 struct JadeSettingsCard<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -68,7 +68,7 @@ struct JadeSettingsDivider: View {
 
 // MARK: - Segmented picker
 
-/// 胶囊形分段选择器（玻璃语言版 `.segmented`）。
+/// 胶囊形分段选择器（`.segmented` 的纸墨版）。
 ///
 /// 系统 `pickerStyle(.segmented)` 自带一块不透明材质，会把玻璃盖死；
 /// 这里用键帽底做轨道、选中段实心（深色外观白 / 浅色外观深），
@@ -184,5 +184,5 @@ private var settingsComponentsGallery: some View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     .frame(width: 460, height: 320)
-    .background(JadeGlass.tint)
+    .background(JadeColor.surface1)
 }

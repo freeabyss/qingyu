@@ -65,10 +65,10 @@ public struct JadeToast: View {
         }
         .jadePadding(.horizontal, .x4)
         .jadePadding(.vertical, .x3)
-        // 浮层压在已模糊的窗口玻璃上：叠一层面板 tint 保证可读性，配 1pt 玻璃描边。
-        .background(JadeGlass.tint, in: JadeRadius.lg.shape)
-        .overlay(JadeRadius.lg.shape.strokeBorder(JadeGlass.edge, lineWidth: 1))
-        .jadeShadow(.md, radius: .lg)
+        // 实底抬升面 + 发丝线 + 接触阴影：压在纸面内容上仍清晰，且不再依赖窗口材质。
+        .background(JadeGlass.cardFill, in: JadeRadius.lg.shape)
+        .overlay(JadeRadius.lg.shape.strokeBorder(JadeGlass.separator, lineWidth: 1))
+        .jadeShadow(.lg, radius: .lg)
     }
 }
 
@@ -156,7 +156,7 @@ private struct JadeToastGallery: View {
         }
         .jadePadding(.x6)
         .frame(width: 320, height: 260)
-        .background(JadeGlass.tint)
+        .background(JadeColor.surface1)
     }
 }
 

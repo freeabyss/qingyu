@@ -63,7 +63,7 @@ struct CommandBarView: View {
             )
             .allowsHitTesting(false)
         )
-        .jadeGlassSurface(radius: .xxl)
+        .jadeSurface(radius: .xxl, kind: .floating)
         .jadeGlassEdge(radius: .xxl)
         .jadeShadow(.xl, radius: .xxl)
         .onReceive(NotificationCenter.default.publisher(for: .focusSearchField)) { _ in

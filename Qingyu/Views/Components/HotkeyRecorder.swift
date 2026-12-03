@@ -48,7 +48,7 @@ public struct HotkeyRecorder: View {
             }
             .jadePadding(.horizontal, .x2)
             .jadePadding(.vertical, .x1)
-            // 键位胶囊：玻璃语言的键帽底，窗口材质继续从周围透出。
+            // 键位胶囊：纸墨语言的键帽底（半透明黑/白），在实底卡片上呈「凹进去」的井。
             .background(JadeGlass.keycapFill)
             .jadeRadius(.md)
             .overlay(
@@ -114,7 +114,7 @@ private struct HotkeyRecorderGallery: View {
         }
         .jadePadding(.x6)
         .frame(width: 320)
-        .background(JadeGlass.tint)
+        .background(JadeColor.surface1)
     }
 }
 

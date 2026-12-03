@@ -93,8 +93,8 @@ struct ClipboardHistoryView: View {
                 .jadePadding(.horizontal, .x4)
         }
         .frame(minWidth: Self.windowMinWidth, minHeight: Self.windowMinHeight)
-        .jadeGlassSurface(radius: .xxl)
-        .jadeGlassEdge(radius: .xxl)
+        // 剪贴板历史是长时阅读窗口：实底纸面（Modern Classic），玻璃只留给悬浮 HUD。
+        .jadeSurface(radius: .xxl, kind: .solid)
         .jadeShadow(.xl, radius: .xxl)
         .tint(JadeColor.primary)
         .task {
@@ -153,7 +153,7 @@ struct ClipboardHistoryView: View {
         }
         .jadePadding(.horizontal, .x3)
         .frame(maxWidth: .infinity, minHeight: Self.searchInputMinHeight)
-        .background(JadeGlass.controlHover.opacity(0.9), in: JadeRadius.lg.shape)
+        .background(JadeGlass.cardFill, in: JadeRadius.lg.shape)
         .overlay(
             JadeRadius.lg.shape
                 .strokeBorder(

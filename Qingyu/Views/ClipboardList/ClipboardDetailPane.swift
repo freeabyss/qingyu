@@ -130,10 +130,8 @@ struct ClipboardDetailPane: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(minWidth: Self.maximizedPreviewMinWidth, minHeight: Self.maximizedPreviewMinHeight)
-            // 放大预览是长时阅读面：不透明 surface1 会把窗口玻璃整个盖死，
-            // 用 reading 档玻璃染色，桌面只透层次不干扰正文。
-            .jadeGlassSurface(radius: .lg, tint: .reading)
-            .jadeGlassEdge(radius: .lg)
+            // 放大预览是长时阅读面：实底纸面（Modern Classic），玻璃只留给悬浮 HUD。
+            .jadeSurface(radius: .lg, kind: .solid)
             .overlay(
                 Button(action: { isMaximized = false }) { EmptyView() }
                     .keyboardShortcut(.cancelAction)
@@ -306,6 +304,7 @@ struct ClipboardDetailPane: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .jadePadding(.x3)
             .background(JadeGlass.cardFill)
+            .overlay(JadeRadius.md.shape.strokeBorder(JadeColor.border, lineWidth: Self.fileCardBorderLineWidth))
             .jadeRadius(.md)
     }
 
@@ -323,6 +322,7 @@ struct ClipboardDetailPane: View {
         .frame(maxWidth: .infinity, minHeight: Self.previewContentMinHeight)
         .jadePadding(.x4)
         .background(JadeGlass.cardFill)
+        .overlay(JadeRadius.md.shape.strokeBorder(JadeColor.border, lineWidth: Self.fileCardBorderLineWidth))
         .jadeRadius(.md)
     }
 

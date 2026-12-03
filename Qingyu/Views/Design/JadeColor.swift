@@ -1,9 +1,9 @@
 import SwiftUI
 import AppKit
 
-/// 清羽的轻质感视觉系统：中性表面、低饱和蓝灰强调色与系统语义文字。
-/// 保留 Jade API 名称以兼容现有调用；视觉契约见 docs/prd/02-ui-spec.md。
-/// 颜色随深浅外观解析，边框响应系统增强对比度。
+/// 清羽的「纸墨」视觉系统：暖纸底、实底卡片、发丝线边界与低饱和蓝灰强调色。
+/// Modern Classic 取向：阅读窗口用安静的实底纸面，玻璃只保留给悬浮 HUD。
+/// 保留 Jade API 名称以兼容现有调用；颜色随深浅外观解析，边框响应系统增强对比度。
 public enum JadeColor {
 
     // MARK: - Hex 值表（PRD §9.2.1 / §9.2.2 基准值）
@@ -91,11 +91,11 @@ public enum JadeColor {
     public static let textPrimary = Color(nsColor: .labelColor)
     /// 次文字（副标题 / 说明文字）。
     ///
-    /// 原本直接绑定 secondaryLabelColor：浅色下约 #8E8E93，在 surface1 上
-    /// 只有 3.18:1，低于正文 4.5:1；而它承担副标题与说明这类需要读的文字。
-    /// 改为显式双模式值：浅色 #737373（4.62:1），深色保留系统次要色（5.59:1）。
+    /// 纸面从冷白 #FCFCFD 换成暖纸 #F7F5F1 后亮度下降，原 #737373 在纸面上
+    /// 只有 4.35:1，低于正文 4.5:1。加深到 #6D6D6D：纸面 4.75:1、白卡 5.17:1。
+    /// 深色保留系统次要色（暖炭 #211F1D 上 ≥ 5.7:1）。
     public static let textSecondary = Color(dynamic("TextSecondary", Pair(
-        light: NSColor(srgbHex: 0x737373),
+        light: NSColor(srgbHex: 0x6D6D6D),
         dark: NSColor.secondaryLabelColor
     )))
     /// 主色填充上的前景色。
@@ -109,46 +109,40 @@ public enum JadeColor {
 
     /// 元信息 / 占位文字。
     ///
-    /// 原本直接绑定 secondaryLabelColor：浅色模式下它约为 #8E8E93，
-    /// 落在 surface1（#FCFCFD）上对比度只有约 3.2:1，低于正文 4.5:1 的要求。
-    /// 占位文字承担「这里该写什么」的说明职责，读不清就等于没写。
-    /// 改为显式双模式值：浅色 #6E6E6E（4.97:1 达标），深色仍用系统次要色（5.98:1）。
+    /// 暖纸 #F7F5F1 比旧冷白暗一档，原 #6E6E6E 在纸面上只剩 4.68:1，余量太薄；
+    /// 加深到 #686868：纸面 5.12:1、白卡 5.57:1。深色仍用系统次要色（5.98:1+）。
     public static let textTertiary = Color(dynamic("TextTertiary", Pair(
-        light: NSColor(srgbHex: 0x6E6E6E),
+        light: NSColor(srgbHex: 0x686868),
         dark: NSColor.secondaryLabelColor
     )))
     /// 结果行右侧的类型标签（应用 / 命令 / 设置…）。
     ///
-    /// 它比副标题更弱一档，但要能压在选中行的 primaryFill 浅蓝底上：
-    /// textTertiary 的 #6E6E6E 在该底上只有 4.07:1（低于小字 4.5:1），
-    /// 改用 #6A6A6A 后为 4.64:1。深色模式沿用次要文字色。
+    /// 它比副标题更弱一档，但要能压在选中行的主色 10% 浅底（纸面上约 #E6E6E6）：
+    /// 旧值 #6A6A6A 在换暖纸后只有 4.33:1，加深到 #616161 后为 4.96:1。
+    /// 深色模式沿用次要文字色（选中底 #303030 上 4.63:1）。
     public static let typeLabel = Color(dynamic("TypeLabel", Pair(
-        light: NSColor(srgbHex: 0x6A6A6A),
+        light: NSColor(srgbHex: 0x616161),
         dark: NSColor.secondaryLabelColor
     )))
 
-    // MARK: - 中性色 · 表面（PRD §9.2.2）
+    // MARK: - 中性色 · 表面（Modern Classic 纸墨）
 
-    /// 主内容面；保持轻微灰度，避免大面积纯白的眩光。
+    /// 纸面：管理窗口（设置 / 剪贴板历史 / 引导 / 预览）的实底背景。
+    /// 浅色取暖纸 #F7F5F1（白而不冷、久看不刺眼），深色取暖炭 #211F1D。
     public static let surface1NS = dynamic("Surface1", Pair(
-        light: NSColor(srgbHex: 0xFCFCFD), dark: NSColor(srgbHex: 0x202226)
+        light: NSColor(srgbHex: 0xF7F5F1), dark: NSColor(srgbHex: 0x211F1D)
     ))
     public static let surface1 = Color(surface1NS)
-    /// 工作区 / 侧栏底色。
+    /// 沉底面：比纸面更深一档的衬底（工作区 / 占位磁贴底）。
     public static let surface2NS = dynamic("Surface2", Pair(
-        light: NSColor(srgbHex: 0xF3F4F6), dark: NSColor(srgbHex: 0x191B1F)
+        light: NSColor(srgbHex: 0xEFEEE9), dark: NSColor(srgbHex: 0x1B1A18)
     ))
     public static let surface2 = Color(surface2NS)
     /// 悬停 / 按下反馈。
     public static let surface3NS = dynamic("Surface3", Pair(
-        light: NSColor(srgbHex: 0xE9EBEF), dark: NSColor(srgbHex: 0x30343B)
+        light: NSColor(srgbHex: 0xE8E6E1), dark: NSColor(srgbHex: 0x33302D)
     ))
     public static let surface3 = Color(surface3NS)
-    /// 平整的设置分组表面，不叠加卡片阴影。
-    public static let settingsCardNS = dynamic("SettingsCard", Pair(
-        light: NSColor(srgbHex: 0xFFFFFF), dark: NSColor(srgbHex: 0x24272D)
-    ))
-    public static let settingsCard = Color(settingsCardNS)
     /// 白字按钮单独使用较深的底色，避免深色模式强调文字色过亮。
     public static let actionFill = Color(dynamic("ActionFill", Pair(
         light: NSColor(srgbHex: 0x4D6487), dark: NSColor(srgbHex: 0x526B90)
@@ -219,9 +213,10 @@ public enum JadeColor {
         light: NSColor(srgbHex: 0x1B7F3B),
         dark: NSColor(srgbHex: 0x4ADE80)
     )))
-    /// 警告色的前景版本：浅色 #B35C00（4.61:1）/ 深色 #FFB340（8.93:1）
+    /// 警告色的前景版本：暖纸底比旧冷白暗一档，#B35C00 掉到 4.34:1，
+    /// 加深到 #A85400（纸面 4.9:1 / 白卡 5.34:1）；深色 #FFB340（8.93:1+）不变。
     public static let warningText = Color(dynamic("WarningText", Pair(
-        light: NSColor(srgbHex: 0xB35C00),
+        light: NSColor(srgbHex: 0xA85400),
         dark: NSColor(srgbHex: 0xFFB340)
     )))
     /// 信息色的前景版本：浅色 #0057B8（6.7:1）/ 深色 #64B5F6（7.19:1）

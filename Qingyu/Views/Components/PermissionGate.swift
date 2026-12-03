@@ -56,7 +56,7 @@ public struct PermissionGate: View {
         }
         .jadePadding(.x8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(JadeGlass.tint)
+        .background(JadeColor.surface1)
     }
 }
 

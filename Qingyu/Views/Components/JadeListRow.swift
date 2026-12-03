@@ -224,7 +224,7 @@ private struct JadeListRowGallery: View {
         }
         .jadePadding(.x3)
         .frame(width: 340)
-        .background(JadeGlass.tint)
+        .background(JadeColor.surface1)
     }
 }
 

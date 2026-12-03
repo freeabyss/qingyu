@@ -54,9 +54,8 @@ struct OnboardingView: View {
         .jadePadding(.x8)
         .frame(minWidth: Self.windowWidth, idealWidth: Self.windowWidth, maxWidth: .infinity,
                minHeight: Self.windowMinHeight, idealHeight: Self.windowIdealHeight, maxHeight: .infinity)
-        // 引导是长时阅读窗口：玻璃染色略深一档保证正文对比度。
-        .jadeGlassSurface(radius: .xl, tint: .reading)
-        .jadeGlassEdge(radius: .xl)
+        // 引导是长时阅读窗口：实底纸面（Modern Classic），玻璃只留给悬浮 HUD。
+        .jadeSurface(radius: .xl, kind: .solid)
         .jadeShadow(.xl, radius: .xl)
         .onAppear { viewModel.onAppear() }
         // 授权通常在系统设置完成；回到应用后立即更新状态，而不是要求用户重启或再次点按钮。

@@ -315,7 +315,7 @@ private struct AnnotationEditorRootView: View {
                         .jadePadding(.horizontal, .x3)
                         .jadePadding(.vertical, .x2)
                         // 玻璃浮层：与 JadeToast 同语汇，材质 + tint 叠加保证压在画布上也清晰。
-                        .jadeGlassSurface(radius: .md)
+                        .jadeSurface(radius: .md, kind: .floating)
                         .jadeGlassEdge(radius: .md)
                         .padding(.bottom, 96)
                 }

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 轻质感阴影：控件仅有接触阴影，浮窗使用柔和扩散阴影。
+/// 纸墨阴影：控件仅有接触阴影，浮窗使用「近距接触 + 远距扩散」的双层阴影。
+/// 双层是大面板「浮在桌面上」的关键：单层大模糊要么边缘发虚、要么贴不住表面。
 /// 普通分组不使用投影；浮窗保留细轮廓以区分桌面背景。
 public enum JadeShadow: CaseIterable {
     case sm
@@ -8,33 +9,18 @@ public enum JadeShadow: CaseIterable {
     case lg
     case xl
 
-    /// 阴影颜色（黑色 + 对应透明度）
-    fileprivate var color: Color {
+    /// 阴影分层（由近及远）：颜色（黑色 + 透明度）、模糊半径、Y 偏移。
+    /// SwiftUI radius 语义近似 CSS blur 的一半。
+    fileprivate var layers: [(color: Color, radius: CGFloat, y: CGFloat)] {
         switch self {
-        case .sm: return Color.black.opacity(0.06)
-        case .md: return Color.black.opacity(0.07)
-        case .lg: return Color.black.opacity(0.10)
-        case .xl: return Color.black.opacity(0.14)
-        }
-    }
-
-    /// 模糊半径（PRD blur 值 / 2，SwiftUI radius 语义近似 CSS blur 的一半）
-    fileprivate var radius: CGFloat {
-        switch self {
-        case .sm: return 1
-        case .md: return 4
-        case .lg: return 12
-        case .xl: return 20
-        }
-    }
-
-    /// Y 方向偏移
-    fileprivate var y: CGFloat {
-        switch self {
-        case .sm: return 1
-        case .md: return 2
-        case .lg: return 4
-        case .xl: return 8
+        case .sm:
+            return [(Color.black.opacity(0.06), 1, 1)]
+        case .md:
+            return [(Color.black.opacity(0.07), 3, 1)]
+        case .lg:
+            return [(Color.black.opacity(0.05), 2, 1), (Color.black.opacity(0.08), 10, 4)]
+        case .xl:
+            return [(Color.black.opacity(0.06), 3, 2), (Color.black.opacity(0.16), 28, 10)]
         }
     }
 
@@ -69,8 +55,20 @@ private struct JadeShadowModifier: ViewModifier {
         content
             // Treat the panel as one surface; do not cast shadows from each child.
             .compositingGroup()
-            .shadow(color: shadow.color, radius: shadow.radius, x: 0, y: shadow.y)
+            .modifier(ShadowLayers(layers: shadow.layers))
             .modifier(BorderIfNeeded(shadow: shadow, cornerRadius: cornerRadius))
+    }
+}
+
+private struct ShadowLayers: ViewModifier {
+    let layers: [(color: Color, radius: CGFloat, y: CGFloat)]
+
+    func body(content: Content) -> some View {
+        var applied: AnyView = AnyView(content)
+        for layer in layers.reversed() {
+            applied = AnyView(applied.shadow(color: layer.color, radius: layer.radius, x: 0, y: layer.y))
+        }
+        return applied
     }
 }
 
@@ -107,5 +105,5 @@ private struct BorderIfNeeded: ViewModifier {
     }
     .padding(48)
     .frame(width: 300, height: 460)
-    .background(JadeGlass.tint)
+    .background(JadeColor.surface2)
 }

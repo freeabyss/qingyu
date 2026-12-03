@@ -87,9 +87,9 @@ private struct JadeButtonBody: View {
             // 白字压在 systemRed 上只有 3.55:1；改用达标的深一档填充色。
             (pressed ? JadeColor.dangerFillPressed : JadeColor.dangerFill)
         case .secondary:
-            // 玻璃语言：静止态是半透明键帽底，hover/pressed 再叠一层悬停底（两层半透明相加，
-            // 深色 α0.20→0.33、浅色 α0.06→0.12），反馈可见且不产生实心色块。
-            JadeGlass.keycapFill
+            // 纸墨语言：实底白卡，hover/pressed 叠一层悬停底（纸面上 α0.055 的黑、
+            // 暖炭上 α0.10 的白），反馈可见且保持「可按下的实体感」。
+            JadeGlass.cardFill
                 .overlay {
                     if isHovering || pressed {
                         JadeGlass.controlHover
@@ -107,10 +107,6 @@ private struct JadeButtonBody: View {
             JadeRadius.md.shape.strokeBorder(JadeColor.filledButtonBorder, lineWidth: 1)
         case .secondary:
             JadeRadius.md.shape.strokeBorder(JadeGlass.keycapBorder, lineWidth: 1)
-                .overlay {
-                    JadeRadius.md.shape.inset(by: 1)
-                        .strokeBorder(JadeColor.edgeHighlight, lineWidth: 0.5)
-                }
         default:
             EmptyView()
         }
@@ -142,7 +138,7 @@ private struct JadeButtonGallery: View {
         }
         .jadePadding(.x6)
         .frame(width: 340)
-        .background(JadeGlass.tint)
+        .background(JadeColor.surface1)
     }
 
     private func row(_ title: String, style: JadeButtonStyle) -> some View {

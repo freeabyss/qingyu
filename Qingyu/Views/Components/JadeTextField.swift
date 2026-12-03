@@ -65,7 +65,7 @@ public struct JadeTextField: View {
         }
         .jadePadding(.horizontal, .x3)
         .padding(.vertical, Self.verticalPadding)
-        .background(JadeGlass.keycapFill)
+        .background(JadeGlass.cardFill)
         .jadeRadius(.md)
         .overlay(
             JadeRadius.md.shape
@@ -96,7 +96,7 @@ private struct JadeTextFieldGallery: View {
         }
         .jadePadding(.x6)
         .frame(width: 320)
-        .background(JadeGlass.tint)
+        .background(JadeColor.surface1)
     }
 }
 

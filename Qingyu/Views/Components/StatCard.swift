@@ -71,7 +71,7 @@ private struct StatCardGallery: View {
         }
         .jadePadding(.x6)
         .frame(width: 460)
-        .background(JadeGlass.tint)
+        .background(JadeColor.surface1)
     }
 }
 

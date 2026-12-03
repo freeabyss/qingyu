@@ -163,6 +163,7 @@
 		B01100000000000000000009 /* SearchPanelViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01100000000000000000008 /* SearchPanelViewModelTests.swift */; };
 		B01300000000000000000001 /* ClipboardListViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01300000000000000000002 /* ClipboardListViewModelTests.swift */; };
 		B0130000000000000000D001 /* DesignSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0130000000000000000D002 /* DesignSnapshotTests.swift */; };
+		B0140000000000000000D001 /* LiveWindowSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0140000000000000000D002 /* LiveWindowSnapshotTests.swift */; };
 		B0130000000000000000E001 /* L10nRelativeTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0130000000000000000E002 /* L10nRelativeTimeTests.swift */; };
 		B01F00000000000000000001 /* KeyEventHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01F00000000000000000002 /* KeyEventHandlerTests.swift */; };
 		C01400000000000000000001 /* Qingyu/Services/Permissions/PermissionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01400000000000000000002 /* Qingyu/Services/Permissions/PermissionService.swift */; };
@@ -389,6 +390,7 @@
 		B01100000000000000000008 /* SearchPanelViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPanelViewModelTests.swift; sourceTree = "<group>"; };
 		B01300000000000000000002 /* ClipboardListViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardListViewModelTests.swift; sourceTree = "<group>"; };
 		B0130000000000000000D002 /* DesignSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSnapshotTests.swift; sourceTree = "<group>"; };
+		B0140000000000000000D002 /* LiveWindowSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWindowSnapshotTests.swift; sourceTree = "<group>"; };
 		B0130000000000000000E002 /* L10nRelativeTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10nRelativeTimeTests.swift; sourceTree = "<group>"; };
 		B01F00000000000000000002 /* KeyEventHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyEventHandlerTests.swift; sourceTree = "<group>"; };
 		B8013829E2DF283371786A6C /* MenuDispatchUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MenuDispatchUITests.swift; sourceTree = "<group>"; };
@@ -654,6 +656,7 @@
 				B01100000000000000000008 /* SearchPanelViewModelTests.swift */,
 				B01300000000000000000002 /* ClipboardListViewModelTests.swift */,
 				B0130000000000000000D002 /* DesignSnapshotTests.swift */,
+				B0140000000000000000D002 /* LiveWindowSnapshotTests.swift */,
 				B0130000000000000000E002 /* L10nRelativeTimeTests.swift */,
 				B01F00000000000000000002 /* KeyEventHandlerTests.swift */,
 				AB0100000000000000000005 /* PluginRegistryTests.swift */,
@@ -1304,6 +1307,7 @@
 				B01100000000000000000009 /* SearchPanelViewModelTests.swift in Sources */,
 				B01300000000000000000001 /* ClipboardListViewModelTests.swift in Sources */,
 				B0130000000000000000D001 /* DesignSnapshotTests.swift in Sources */,
+				B0140000000000000000D001 /* LiveWindowSnapshotTests.swift in Sources */,
 				B0130000000000000000E001 /* L10nRelativeTimeTests.swift in Sources */,
 				B01F00000000000000000001 /* KeyEventHandlerTests.swift in Sources */,
 				AB0100000000000000000006 /* PluginRegistryTests.swift in Sources */,
@@ -1507,7 +1511,7 @@
 				CODE_SIGN_ENTITLEMENTS = Qingyu/Qingyu.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 620;
+				CURRENT_PROJECT_VERSION = 621;
 				DEVELOPMENT_TEAM = 454XB348PX;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1516,7 +1520,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.220;
+				MARKETING_VERSION = 0.4.221;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freeabyss.qingyu;
 				PRODUCT_MODULE_NAME = Qingyu;
 				PRODUCT_NAME = Qingyu;
@@ -1532,7 +1536,7 @@
 				CODE_SIGN_ENTITLEMENTS = Qingyu/Qingyu.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 620;
+				CURRENT_PROJECT_VERSION = 621;
 				DEVELOPMENT_TEAM = 454XB348PX;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1541,7 +1545,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.220;
+				MARKETING_VERSION = 0.4.221;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freeabyss.qingyu;
 				PRODUCT_MODULE_NAME = Qingyu;
 				PRODUCT_NAME = Qingyu;

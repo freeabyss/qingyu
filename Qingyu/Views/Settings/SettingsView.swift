@@ -50,9 +50,8 @@ struct ManagementCenterView: View {
         }
         .tint(JadeColor.primary)
         .preferredColorScheme(viewModel.preferredColorScheme)
-        // 设置是长时阅读窗口：玻璃染色略深一档，桌面只透层次不干扰正文。
-        .jadeGlassSurface(radius: .xxl, tint: .reading)
-        .jadeGlassEdge(radius: .xxl)
+        // 设置是长时阅读窗口：实底纸面（Modern Classic），玻璃只留给悬浮 HUD。
+        .jadeSurface(radius: .xxl, kind: .solid)
         .jadeShadow(.xl, radius: .xxl)
         .background(keyboardShortcuts)
         .environmentObject(viewModel)
@@ -82,7 +81,7 @@ struct ManagementCenterView: View {
 
     // MARK: Sidebar
 
-    /// 侧栏导航行：玻璃语言里选中态是一枚 `controlActive` 胶囊，
+    /// 侧栏导航行：选中态是一枚 `controlActive` 胶囊，
     /// 而非系统 `List(.sidebar)` 自带的材质底（会在窗口玻璃上再叠一层材质）。
     private struct SettingsSidebarRow: View {
         let title: String
@@ -768,7 +767,7 @@ struct PrivacyPolicySheet: View {
         .jadePadding(.x6)
         .frame(width: Self.privacySheetWidth, height: Self.privacySheetHeight)
         // macOS 12 没有 presentationBackground，sheet 自带不透明底；
-        // 半透明 cardFill 叠在其上表达「玻璃语言的内容面」。
+        // 实底 cardFill 叠在其上表达「纸墨语言的内容面」。
         .background(JadeGlass.cardFill)
     }
 
