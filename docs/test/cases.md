@@ -101,6 +101,7 @@ Mac Super Assistant（工程内部代号：Assistant）是 macOS 原生效率工
 | SearchSource Provider、触发规则、排序、总上限、执行后关闭 | `SnapVaultTests/SearchServiceCoreTests.swift` | mock sources 聚合测试；验证空输入、分来源 canSearch、`baseScore + matchScore + usageScore` 排序、12 条截断、主动作执行返回关闭搜索框 |
 | AppSource 应用索引、拼音、黑名单、使用统计 | `SnapVaultTests/AppSearchSourceTests.swift` | 临时 `.app` bundle 目录；验证 MVP 三目录范围、中文应用拼音/首字母、黑名单隐藏/恢复、启动统计加权 |
 | CommandSource 白名单、双语别名、拼音、确认、使用统计 | `QingyuTests/SystemCommandSourceTests.swift` | 验证 15 个内置命令（含打开剪贴板历史）、危险命令不可搜、确认门禁、中文/英文/拼音/首字母搜索和命令选择加权 |
+| 系统设置面板直达（目录、可用性检测、搜索、执行） | `QingyuTests/SystemSettingsPaneCatalogTests.swift` | 临时 `.appex`/`Sidebar.plist` 验证扫描只认设置扩展点；验证仅暴露本机已安装的面板、「通用」按系统版本选标识、中文/英文/拼音/首字母搜索、「…设置」后缀匹配而裸查询「设置」不召回、执行打开对应面板 URL |
 | SettingsSource 页面入口、拼音和设置源开关 | `SnapVaultTests/SettingsSourceTests.swift` | 验证设置/权限/剪贴板历史/搜索源/快捷键/截图/关于入口，且搜索结果只打开页面不直接切换设置 |
 | 拼音工具与文本匹配 | `SnapVaultTests/PinyinHelperTests.swift`、`SnapVaultTests/SearchTextMatcherTests.swift` | 验证中文转拼音、首字母、混合中英文、英文别名和中文别名拼音匹配 |
 | CalculatorSource 与单位换算 | `SnapVaultTests/CalculatorSourceTests.swift`、`SnapVaultTests/UnitConverterSourceTests.swift` | 验证四则、括号、小数、非法/除零/范围外输入拒绝；长度、重量、数据大小、温度换算；回车复制动作 |

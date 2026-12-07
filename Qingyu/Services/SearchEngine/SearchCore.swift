@@ -485,7 +485,14 @@ final class SearchService: SearchServiceProtocol {
             if lhs.sourceID != .app, rhs.sourceID == .app { return false }
             if lhs.finalScore != rhs.finalScore { return lhs.finalScore > rhs.finalScore }
             if lhs.baseScore != rhs.baseScore { return lhs.baseScore > rhs.baseScore }
-            return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+            let titleOrder = lhs.title.localizedCaseInsensitiveCompare(rhs.title)
+            if titleOrder != .orderedSame { return titleOrder == .orderedAscending }
+            // 标题完全相同时（英文界面下「About」既是本应用的关于页，也是系统设置的关于本机面板），
+            // 先后原本取决于各搜索源返回的顺序。类型标签让本应用设置排在系统设置之前，
+            // 再以 ID 兜底，顺序才是确定的。
+            let typeOrder = lhs.typeLabel.localizedCaseInsensitiveCompare(rhs.typeLabel)
+            if typeOrder != .orderedSame { return typeOrder == .orderedAscending }
+            return lhs.id.rawValue < rhs.id.rawValue
         }
     }
 }

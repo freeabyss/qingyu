@@ -73,7 +73,7 @@ clipboard history by default (可在设置中关闭/开启搜索源).
 
 | Category | Commands |
 | --- | --- |
-| Navigation | Open System Settings, Open App Settings, Open Downloads, Open Applications, Open Desktop, Open Finder |
+| Navigation | Open System Settings, jump to individual System Settings panes (Displays, General, Software Update, …), Open App Settings, Open Downloads, Open Applications, Open Desktop, Open Finder |
 | Clipboard | Open Clipboard History, Clear Clipboard History, Pause or Resume Clipboard Recording |
 | System | Check Permissions, Restart Finder, Restart Dock, Toggle Appearance, Lock Screen, Sleep, Restart Mac, Shut Down |
 

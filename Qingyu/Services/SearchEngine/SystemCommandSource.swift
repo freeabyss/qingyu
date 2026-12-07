@@ -40,6 +40,28 @@ protocol CommandConfirmationProviding {
     func confirm(command: AssistantCommandDefinition) async -> Bool
 }
 
+/// 命令类别：决定结果行的类型标签与基础分。
+enum AssistantCommandKind: Hashable {
+    case systemCommand
+    /// 系统设置面板直达条目。类型标签写「系统设置」而不是「命令」——裸的「通用 / General」
+    /// 看不出会打开哪里；基础分与本应用的设置路由持平，同等情况排在其余命令之后。
+    case systemSettingsPane
+
+    var typeLabelKey: String {
+        switch self {
+        case .systemCommand: return "searchPanel.type.command"
+        case .systemSettingsPane: return "searchPanel.type.systemSettings"
+        }
+    }
+
+    var baseScore: Double {
+        switch self {
+        case .systemCommand: return SourcePriority.command
+        case .systemSettingsPane: return SourcePriority.settings
+        }
+    }
+}
+
 struct AssistantCommandDefinition: Identifiable, Hashable {
     let id: CommandID
     /// 中文名。**只用于搜索匹配与拼音**，不再直接当显示名——界面语言可能是
@@ -54,6 +76,7 @@ struct AssistantCommandDefinition: Identifiable, Hashable {
     let initials: String
     let iconSystemName: String
     let requiresConfirmation: Bool
+    let kind: AssistantCommandKind
 
     /// 显示名，随界面语言变化。
     var title: String { L10n.localized(nameKey) }
@@ -251,11 +274,16 @@ enum AssistantCommandCatalog {
         )
     ]
 
-    /// 当前生效的命令目录：1.0.0 截图入口整体隐藏（FeatureGate），
+    /// 内置命令：1.0.0 截图入口整体隐藏（FeatureGate），
     /// `captureScreenshot` 不登记、不返回；定义保留在 `allCommands`。
-    static let commands: [AssistantCommandDefinition] = allCommands.filter { command in
+    static let builtInCommands: [AssistantCommandDefinition] = allCommands.filter { command in
         FeatureGate.screenshotEnabled || command.id != .captureScreenshot
     }
+
+    /// 当前生效的命令目录：内置命令 + 本机已安装的系统设置面板直达命令
+    /// （`SystemSettingsPaneCatalog`）。
+    static let commands: [AssistantCommandDefinition] =
+        builtInCommands + SystemSettingsPaneCatalog.installedPanes.map(\.command)
 
     static let allowedIDs = Set(commands.map(\.id))
     static let byID = Dictionary(uniqueKeysWithValues: commands.map { ($0.id, $0) })
@@ -279,7 +307,8 @@ enum AssistantCommandCatalog {
             pinyin: PinyinHelper.toPinyin(zh),
             initials: PinyinHelper.toInitials(zh),
             iconSystemName: icon,
-            requiresConfirmation: requiresConfirmation
+            requiresConfirmation: requiresConfirmation,
+            kind: .systemCommand
         )
     }
 }
@@ -322,8 +351,8 @@ final class SystemCommandSource: CommandSourceProtocol {
                 title: match.command.title,
                 subtitle: match.command.subtitle,
                 icon: .systemSymbol(match.command.iconSystemName),
-                typeLabel: L10n.localized("searchPanel.type.command"),
-                baseScore: SourcePriority.command,
+                typeLabel: L10n.localized(match.command.kind.typeLabelKey),
+                baseScore: match.command.kind.baseScore,
                 matchScore: match.kind.score,
                 usageScore: 0,
                 primaryAction: .runPluginAction(.quickLaunchCommand(match.command.id)),
@@ -342,15 +371,35 @@ final class SystemCommandSource: CommandSourceProtocol {
         guard !trimmed.isEmpty else { return [] }
 
         return commands.compactMap { command -> CommandMatch? in
-            guard let kind = SearchTextMatcher.match(query: trimmed, candidate: command.candidate()) else {
-                return nil
-            }
+            guard let kind = Self.match(query: trimmed, command: command) else { return nil }
             return CommandMatch(command: command, kind: kind)
         }
         .sorted { lhs, rhs in
             if lhs.kind != rhs.kind { return lhs.kind < rhs.kind }
             return lhs.command.chineseName.localizedCaseInsensitiveCompare(rhs.command.chineseName) == .orderedAscending
         }
+    }
+
+    private static func match(query: String, command: AssistantCommandDefinition) -> SearchTextMatcher.MatchKind? {
+        let kind = SearchTextMatcher.match(query: query, candidate: command.candidate())
+        guard kind == nil, command.kind == .systemSettingsPane else { return kind }
+        return settingsPaneMatchWithoutTrailingSettingsSuffix(query: query, candidate: command.candidate())
+    }
+
+    /// 「显示器设置」「display settings」：面板本身就是设置页，用户习惯带「设置」后缀输入，
+    /// 剥掉后缀再匹配一次。不能改用带「设置」的别名——匹配器对别名做包含匹配，
+    /// 那样裸查询「设置」会把全部面板都召回。
+    private static func settingsPaneMatchWithoutTrailingSettingsSuffix(
+        query: String,
+        candidate: SearchTextCandidate
+    ) -> SearchTextMatcher.MatchKind? {
+        for suffix in ["设置", " settings"] where query.hasSuffix(suffix) {
+            let stripped = query.dropLast(suffix.count).trimmingCharacters(in: .whitespaces)
+            // 剥完只剩一个字符（或空串）时不再匹配：「设置」「a settings」没有指向任何面板。
+            guard stripped.count >= 2 else { continue }
+            if let kind = SearchTextMatcher.match(query: stripped, candidate: candidate) { return kind }
+        }
+        return nil
     }
 }
 
@@ -456,7 +505,14 @@ final class SystemCommandExecutor: CommandExecutorProtocol {
         case .shutdownComputer:
             try runAppleScript("tell application \"System Events\" to shut down", commandID: commandID)
         default:
-            throw AssistantCommandExecutionError.unknownCommand(commandID)
+            // 面板直达命令没有逐条 case：按命令 ID 回查目录，用本机已安装的标识打开。
+            guard let pane = SystemSettingsPaneCatalog.pane(for: commandID) else {
+                throw AssistantCommandExecutionError.unknownCommand(commandID)
+            }
+            guard let url = pane.url() else {
+                throw AssistantCommandExecutionError.executionFailed(commandID, "System Settings pane is not installed")
+            }
+            try openURL(url, commandID: commandID)
         }
     }
 

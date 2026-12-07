@@ -7,6 +7,30 @@ All notable changes to Qingyu (清羽) are documented here. The format is based 
 
 ## [Unreleased]
 
+### Added
+
+- **System Settings panes are searchable from the command bar.** Until now the
+  only entry point was a single "Open System Settings" command that landed on
+  the app's front page. Every pane in the System Settings sidebar (Displays,
+  General, Wi-Fi, Battery, Keyboard …) and the General sub-pages (Software
+  Update, Storage, Language & Region, Date & Time, Sharing, Time Machine,
+  Login Items …) is now a command of its own: search it by Chinese or English
+  name, pinyin or initials ("displays", "显示器", "xianshiqi", "xsq") and press
+  ⏎ to jump straight to that pane. A trailing "设置" / "settings" is tolerated
+  ("显示器设置", "display settings") without making the bare query "设置" recall
+  every pane. Rows are labelled "System Settings" so a bare "General" is
+  distinguishable from the app's own General Settings page. Built-in
+  commands keep their Enter target when they share a name with a pane
+  ("lock screen" still runs the lock command first); the one visible
+  reordering is 外观, where the pane's exact name now outranks the
+  Toggle Appearance command that merely aliases it.
+- **Panes follow what the machine actually has.** The catalog is filtered
+  against the settings extensions installed on disk, so a pane that a newer
+  macOS removed or renamed never shows up as a dead result (Screen Saver was
+  folded into Wallpaper on macOS 26; "General" uses a different identifier on
+  macOS 13–15 than on 26). On macOS 12 and earlier there is no System Settings
+  app and the pane entries are simply not offered.
+
 ### Changed
 
 - **Onboarding wizard removed.** First launch now goes straight into the full

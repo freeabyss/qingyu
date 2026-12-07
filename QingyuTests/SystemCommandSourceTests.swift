@@ -61,10 +61,13 @@ final class SystemCommandSourceTests: XCTestCase {
             .captureScreenshot
         ]
 
-        // 截图入口已开放：18 条定义全部暴露。
-        XCTAssertEqual(source.commands.count, 18)
-        XCTAssertEqual(Set(source.commands.map(\.id)), Set(expectedIDs))
+        // 截图入口已开放：18 条内置命令全部暴露（系统设置面板直达命令另见
+        // SystemSettingsPaneCatalogTests）。
+        let builtInCommands = source.commands.filter { $0.kind == .systemCommand }
+        XCTAssertEqual(builtInCommands.count, 18)
+        XCTAssertEqual(Set(builtInCommands.map(\.id)), Set(expectedIDs))
 
+        // 面板直达命令与内置命令走同一条链路：按英文名可搜，动作为 quick-launch 命令。
         for command in source.commands {
             let results = await source.search(query: command.englishName)
             XCTAssertTrue(results.contains { $0.id == SearchResultID(rawValue: "command:\(command.id.rawValue)") }, "Expected \(command.id.rawValue) to be searchable by English name")

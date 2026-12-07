@@ -142,7 +142,8 @@ final class AppContainer: NSObject {
     /// 必须在 AppDelegate `configureUITestDataDir`（--uitest-data-dir 隔离）之后才构造，
     /// 否则会落在外部从未 load 的默认栈上（UI 测试执行应用启动结果即崩溃）。
     private(set) lazy var appSearchSource = AppSearchSource()
-    private let systemCommandSource = SystemCommandSource()
+    /// 懒加载：构造命令源会顺带读系统设置面板目录（见 `init` 里的后台预热）。
+    private lazy var systemCommandSource = SystemCommandSource()
     private let calculatorSearchSource = CalculatorSource()
     private let fileSearchSource = FileSearchSource()
 
@@ -179,6 +180,9 @@ final class AppContainer: NSObject {
 
     nonisolated override init() {
         super.init()
+        // 系统设置面板目录要扫一遍磁盘上的扩展包（冷读约 50ms）。放到后台预热：
+        // 首次构建命令目录时通常已扫完；没扫完的话主线程只等这一次，不会重扫。
+        _ = Task.detached(priority: .utility) { _ = SystemSettingsPaneCatalog.installedIdentifiers }
     }
 
     #if DEBUG

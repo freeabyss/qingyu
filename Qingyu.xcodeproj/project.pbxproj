@@ -152,7 +152,9 @@
 		B00600000000000000000001 /* SearchBlacklistRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00600000000000000000002 /* SearchBlacklistRepository.swift */; };
 		B00600000000000000000003 /* SearchBlacklistRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00600000000000000000004 /* SearchBlacklistRepositoryTests.swift */; };
 		B00600000000000000000005 /* SettingsSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00600000000000000000006 /* SettingsSource.swift */; };
+		C02100000000000000000002 /* SystemSettingsPaneCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02100000000000000000001 /* SystemSettingsPaneCatalog.swift */; };
 		B00600000000000000000007 /* SettingsSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00600000000000000000008 /* SettingsSourceTests.swift */; };
+		C02100000000000000000004 /* SystemSettingsPaneCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02100000000000000000003 /* SystemSettingsPaneCatalogTests.swift */; };
 		B00600000000000000000009 /* SearchTextMatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0060000000000000000000A /* SearchTextMatcherTests.swift */; };
 		B00700000000000000000001 /* AppSearchSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00700000000000000000002 /* AppSearchSourceTests.swift */; };
 		B01000000000000000000001 /* SettingsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01000000000000000000002 /* SettingsServiceTests.swift */; };
@@ -379,7 +381,9 @@
 		B00600000000000000000002 /* SearchBlacklistRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchBlacklistRepository.swift; sourceTree = "<group>"; };
 		B00600000000000000000004 /* SearchBlacklistRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchBlacklistRepositoryTests.swift; sourceTree = "<group>"; };
 		B00600000000000000000006 /* SettingsSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSource.swift; sourceTree = "<group>"; };
+		C02100000000000000000001 /* SystemSettingsPaneCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSettingsPaneCatalog.swift; sourceTree = "<group>"; };
 		B00600000000000000000008 /* SettingsSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSourceTests.swift; sourceTree = "<group>"; };
+		C02100000000000000000003 /* SystemSettingsPaneCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSettingsPaneCatalogTests.swift; sourceTree = "<group>"; };
 		B0060000000000000000000A /* SearchTextMatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTextMatcherTests.swift; sourceTree = "<group>"; };
 		B00700000000000000000002 /* AppSearchSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSearchSourceTests.swift; sourceTree = "<group>"; };
 		B01000000000000000000002 /* SettingsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsServiceTests.swift; sourceTree = "<group>"; };
@@ -647,6 +651,7 @@
 				B00500000000000000000004 /* SearchServiceCoreTests.swift */,
 				B00600000000000000000004 /* SearchBlacklistRepositoryTests.swift */,
 				B00600000000000000000008 /* SettingsSourceTests.swift */,
+				C02100000000000000000003 /* SystemSettingsPaneCatalogTests.swift */,
 				B0060000000000000000000A /* SearchTextMatcherTests.swift */,
 				B01000000000000000000002 /* SettingsServiceTests.swift */,
 				B00700000000000000000002 /* AppSearchSourceTests.swift */,
@@ -767,6 +772,7 @@
 				C011000000000000000000E3 /* KeywordLaunchSource.swift */,
 				B00500000000000000000002 /* SearchCore.swift */,
 				B00600000000000000000006 /* SettingsSource.swift */,
+				C02100000000000000000001 /* SystemSettingsPaneCatalog.swift */,
 				B01100000000000000000006 /* AssistantClipboardSource.swift */,
 			);
 			path = SearchEngine;
@@ -1219,6 +1225,7 @@
 				C011000000000000000000E4 /* KeywordLaunchSource.swift in Sources */,
 				B00500000000000000000001 /* SearchCore.swift in Sources */,
 				B00600000000000000000005 /* SettingsSource.swift in Sources */,
+				C02100000000000000000002 /* SystemSettingsPaneCatalog.swift in Sources */,
 				A10001000000000000000026 /* ScreenshotService.swift in Sources */,
 				AB0100000000000000000052 /* Qingyu/Services/ScreenshotService/CaptureTarget.swift in Sources */,
 				AB0100000000000000000054 /* Qingyu/Services/ScreenshotService/CaptureSessionState.swift in Sources */,
@@ -1298,6 +1305,7 @@
 				B00500000000000000000003 /* SearchServiceCoreTests.swift in Sources */,
 				B00600000000000000000003 /* SearchBlacklistRepositoryTests.swift in Sources */,
 				B00600000000000000000007 /* SettingsSourceTests.swift in Sources */,
+				C02100000000000000000004 /* SystemSettingsPaneCatalogTests.swift in Sources */,
 				B00600000000000000000009 /* SearchTextMatcherTests.swift in Sources */,
 				B01000000000000000000001 /* SettingsServiceTests.swift in Sources */,
 				B00700000000000000000001 /* AppSearchSourceTests.swift in Sources */,
@@ -1511,7 +1519,7 @@
 				CODE_SIGN_ENTITLEMENTS = Qingyu/Qingyu.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 621;
+				CURRENT_PROJECT_VERSION = 622;
 				DEVELOPMENT_TEAM = 454XB348PX;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1520,7 +1528,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.221;
+				MARKETING_VERSION = 0.4.222;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freeabyss.qingyu;
 				PRODUCT_MODULE_NAME = Qingyu;
 				PRODUCT_NAME = Qingyu;
@@ -1536,7 +1544,7 @@
 				CODE_SIGN_ENTITLEMENTS = Qingyu/Qingyu.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 621;
+				CURRENT_PROJECT_VERSION = 622;
 				DEVELOPMENT_TEAM = 454XB348PX;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1545,7 +1553,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.221;
+				MARKETING_VERSION = 0.4.222;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freeabyss.qingyu;
 				PRODUCT_MODULE_NAME = Qingyu;
 				PRODUCT_NAME = Qingyu;
