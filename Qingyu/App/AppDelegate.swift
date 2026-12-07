@@ -952,7 +952,7 @@ enum InstallerCleanup {
 ///   本进程（孤儿后由 launchd 收养），**等本实例退干净之后**才触发 open——
 ///   启动注册与旧实例退出不再有重叠窗口，时序上无竞态可输。sleep 取
 ///   `respawnDelaySeconds`（> 退出宽限），`-n` 保留兜底（万一退出被 Core Data
-///   保存拖长，宁可短暂双开也不要起不来）。0.4.218 起它还接到一条**新的调用方**：
+///   保存拖长，宁可短暂双开也不要起不来）。0.4.223 起它还接到一条**新的调用方**：
 ///   系统屏幕录制「退出并重新打开」的 quit AppleEvent 在 `applicationShouldTerminate`
 ///   里同步 spawn shell 后直接放行退出（退出已在进行，无需宽限定时器）——该路径
 ///   系统侧从不重新打开，统一日志实证见 `ScreenRecordingGrantWatch`。
