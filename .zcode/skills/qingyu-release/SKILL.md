@@ -11,7 +11,7 @@ description: 清羽（Qingyu）发布流程：版本递增、changelog 归档、
 ## 0. 前置检查
 
 ```bash
-cd /Users/abyss/workspace/my/qingyu
+cd /Users/abyss/workspace/my/projects/qingyu
 git status --short          # 工作树必须干净：所有功能提交已入 main
 git log --oneline -5        # 确认要发布的提交都在
 ./scripts/verify.sh         # 必须全绿（git diff --check + xcstrings JSON + 测试登记 + 全量单测）
