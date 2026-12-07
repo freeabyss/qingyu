@@ -102,41 +102,4 @@ final class FullDiskAccessProbeTests: XCTestCase {
             "探测路径不得落在逐文件夹授权范围（桌面/文稿/下载），否则探测会弹系统授权窗"
         )
     }
-
-    // MARK: - ad-hoc 重启兜底的 FDA 扩展
-
-    /// FDA 的 tccutil 服务名是 `AllFiles`（TCC 内部 kTCCServiceSystemPolicyAllFiles）。
-    func test_tccResetArguments_supportsAllFilesService() {
-        XCTAssertEqual(
-            ScreenRecordingRecovery.tccResetArguments(
-                service: FullDiskAccessGuidance.tccService,
-                bundleID: "com.freeabyss.qingyu"
-            ),
-            ["reset", "AllFiles", "com.freeabyss.qingyu"]
-        )
-        XCTAssertEqual(
-            ScreenRecordingRecovery.tccResetArguments(bundleID: "com.freeabyss.qingyu"),
-            ["reset", "ScreenCapture", "com.freeabyss.qingyu"],
-            "屏幕录制既有参数形式不得被服务名参数化改变"
-        )
-    }
-
-    /// 执行器契约：FDA 清理按 `AllFiles` 服务透传给 tccutil，退出状态映射为返回值
-    /// （与屏幕录制的 `resetScreenCaptureAuthorization` 同一套执行器）。
-    func test_resetFullDiskAccessAuthorizationDelegatesToExecutorAndReportsResult() {
-        let originalExecutor = PermissionService.tccResetExecutor
-        defer { PermissionService.tccResetExecutor = originalExecutor }
-
-        var receivedArguments: [String] = []
-        PermissionService.tccResetExecutor = { arguments in
-            receivedArguments = arguments
-            return true
-        }
-
-        XCTAssertTrue(PermissionService.resetFullDiskAccessAuthorization(bundleID: "com.freeabyss.qingyu"))
-        XCTAssertEqual(receivedArguments, ["reset", "AllFiles", "com.freeabyss.qingyu"])
-
-        PermissionService.tccResetExecutor = { _ in false }
-        XCTAssertFalse(PermissionService.resetFullDiskAccessAuthorization(bundleID: "com.freeabyss.qingyu"))
-    }
 }

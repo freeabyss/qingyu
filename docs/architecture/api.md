@@ -376,7 +376,7 @@ enum PermissionStatus: String, Codable { case authorized, denied, notDetermined,
 
 - 屏幕录制在 Onboarding 强制；**辅助功能改为按需**（首次触发相关能力时经 `onDemandAccessibilityCheck()` 请求，PRD FR-ONBOARD-ACCESSIBILITY-ONDEMAND / AC-7）。
 - `MockPermissionService` / `StaticPermissionService` 两 conformer 需同步补 `onDemandAccessibilityCheck()`（否则编译失败）。
-- **完全磁盘访问（`fullDiskAccess`）**：无系统 API，探测用静态闭包 `fullDiskAccessProbe`（可注入，生产实现对系统 TCC 库做一次真实 `open(O_RDONLY)` + 立即 `close`，不读内容）——未授权时打开被拒返回 false，同时促使系统把本应用登记进 FDA 列表（macOS 13–15 行为，macOS 26 未核实）；`FileSearchSource` 以同一探测门控 桌面/文稿/下载 的索引。ad-hoc 构建授权前重启先 `tccutil reset AllFiles <bundleID>` 清失效条目（`resetFullDiskAccessAuthorization`）。
+- **完全磁盘访问（`fullDiskAccess`）**：无系统 API，探测用静态闭包 `fullDiskAccessProbe`（可注入，生产实现对系统 TCC 库做一次真实 `open(O_RDONLY)` + 立即 `close`，不读内容）——未授权时打开被拒返回 false，同时促使系统把本应用登记进 FDA 列表（macOS 13–15 行为，macOS 26 未核实）；`FileSearchSource` 以同一探测门控 桌面/文稿/下载 的索引。应用不做 FDA 的自动清理——`tccutil reset` 按 bundle id 匹配会误删同 bundle id 正式签名副本的有效授权（见 PERM-OD-006 已知现状）；屏幕录制的重启兜底（`resetScreenCaptureAuthorization`）不受影响。
 
 ---
 

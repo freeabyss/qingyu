@@ -868,17 +868,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case .alertFirstButtonReturn:
             container.permissionService.openSystemSettings(for: .fullDiskAccess)
         case .alertSecondButtonReturn:
-            // 与屏幕录制同款兜底：ad-hoc 构建且**此刻**仍未授权时，FDA 列表里只可能
-            // 剩按旧代码哈希登记的失效条目，先清掉再重启，避免用户对着旧条目反复
-            // 开关；用户若在弹窗挂着时已打开开关，此刻已读到授权，绝不清理。
-            if ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch(
-                isCurrentlyAuthorized: PermissionService.hasFullDiskAccess(),
-                signature: PermissionService.appSignatureStatus()
-            ) {
-                let bundleID = Bundle.main.bundleIdentifier ?? "com.freeabyss.qingyu"
-                let succeeded = PermissionService.resetFullDiskAccessAuthorization(bundleID: bundleID)
-                logger.info("FDA TCC reset before relaunch: \(succeeded, privacy: .public)")
-            }
+            // 不做 TCC 清理（与屏幕录制不同）：FDA 没有预检接口，探测即真实访问，
+            // 运行中的进程对刚翻转的授权可能仍读到「未授权」，据此清理会把用户刚
+            // 授予的授权清掉；且 `tccutil reset` 按 bundle id 匹配，会连带清掉同
+            // bundle id 正式签名副本的有效授权。失效条目只是列表观感问题。
+            // 见 docs/test/cases.md PERM-OD-006「已知现状」。
             AppRelauncher.relaunch()
         default:
             break

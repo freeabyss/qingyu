@@ -48,10 +48,13 @@ All notable changes to Qingyu (清羽) are documented here. The format is based 
   app path shown underneath" (manual add stays as the fallback in both
   outcomes; the app path is now also shown in Settings). A denied open shows no
   system dialog (macOS 13–15), so the app's own guidance window remains the
-  only authorization surface. For ad-hoc dev builds — where the FDA list can
-  accumulate stale per-build entries — the「重新启动清羽」button now clears
-  them first (`tccutil reset AllFiles`), but only while this build is still
-  unauthorized, mirroring the screen-recording flow.
+  only authorization surface. The app performs no automatic TCC cleanup: the
+  「重新启动清羽」button just relaunches, because `tccutil reset AllFiles
+  <bundleID>` matches by bundle ID and would also wipe the valid grant of a
+  properly signed copy sharing that ID, while the still-running process may
+  read a freshly flipped grant as unauthorized (FDA has no preflight API) and
+  clearing on that basis would delete what the user just granted. Stale
+  per-build entries in ad-hoc dev builds are a cosmetic issue only.
 - **Onboarding wizard removed.** First launch now goes straight into the full
   experience (settings defaults already match what the wizard wrote); permission
   guidance is carried by the Full Disk Access launch dialog, the

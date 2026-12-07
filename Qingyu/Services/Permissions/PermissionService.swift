@@ -93,9 +93,6 @@ enum PermissionGuidance {
 /// 一次性引导授予完全磁盘访问。引导弹窗不能每次启动都骚扰——已授权不弹、
 /// 本版本已问过不弹（与安装包清理同款的 per-version 一次性标记）。
 enum FullDiskAccessGuidance {
-    /// tccutil 的完全磁盘访问服务名（TCC 内部为 kTCCServiceSystemPolicyAllFiles）。
-    static let tccService = "AllFiles"
-
     /// 是否应当弹引导窗。
     static func shouldPrompt(granted: Bool, promptedThisVersion: Bool) -> Bool {
         !granted && !promptedThisVersion
@@ -152,28 +149,19 @@ enum ScreenRecordingRecovery {
     /// 只在两个条件同时成立时执行：当前构建**仍未授权**（说明系统设置里的
     /// 条目要么是旧构建的失效条目、要么压根没有，清掉不会误删有效授权），
     /// 且为 ad-hoc 签名（正式签名的授权按 Team 记录，不存在失效旧条目）。
-    /// 屏幕录制与完全磁盘访问的重启兜底共用本决策，仅 `tccutil` 服务名不同
-    /// （`ScreenCapture` / `AllFiles`）。
     ///
     /// 调用方必须在**点击重启的那一刻**重新读取授权状态——用户可能在弹窗
-    /// 挂着的时候已经把开关打开了，此时绝不清理。
+    /// 挂着的时候已经把开关打开了，此时绝不清理。仅屏幕录制使用本决策：
+    /// `CGPreflightScreenCaptureAccess()` 在运行中的进程里会立刻翻转，点击
+    /// 时刻的判定可靠；FDA 没有预检接口，探测即真实访问，运行中的进程对刚
+    /// 翻转的授权可能仍读到「未授权」，不能套用（详见 PERM-OD-006 已知现状）。
     static func shouldResetTCCBeforeRelaunch(isCurrentlyAuthorized: Bool, signature: AppSignatureStatus) -> Bool {
         !isCurrentlyAuthorized && signature.isAdhoc
     }
 
-    /// tccutil 的屏幕录制服务名。
-    static let tccService = "ScreenCapture"
-
-    /// `tccutil reset <service> <bundleID>` 的参数形式（供执行器与测试共用）。
-    /// 服务名参数化：屏幕录制与完全磁盘访问的重启兜底共用同一决策逻辑
-    /// （`shouldResetTCCBeforeRelaunch`），只有服务名不同。
-    static func tccResetArguments(service: String, bundleID: String) -> [String] {
-        ["reset", service, bundleID]
-    }
-
     /// `tccutil reset ScreenCapture <bundleID>` 的参数形式（供执行器与测试共用）。
     static func tccResetArguments(bundleID: String) -> [String] {
-        tccResetArguments(service: tccService, bundleID: bundleID)
+        ["reset", "ScreenCapture", bundleID]
     }
 }
 
@@ -555,16 +543,9 @@ final class PermissionService: PermissionServiceProtocol {
         fullDiskAccessProbe()
     }
 
-    /// 清掉本应用在 TCC 数据库里的完全磁盘访问登记（含按旧代码哈希登记的失效条目）。
-    ///
-    /// 与屏幕录制同理：ad-hoc 构建每次重编译都是「另一个 App」，FDA 列表里会
-    /// 留下按旧哈希登记的失效条目；本探测未授权时每次启动还会再登记一条当前
-    /// 构建的关态条目，旧条目会逐渐累积。授权前的重启兜底先 `tccutil reset
-    /// AllFiles` 清掉全部旧条目，重启后探测按当前哈希重新登记，一次开关即生效。
-    @discardableResult
-    static func resetFullDiskAccessAuthorization(bundleID: String) -> Bool {
-        tccResetExecutor(
-            ScreenRecordingRecovery.tccResetArguments(service: FullDiskAccessGuidance.tccService, bundleID: bundleID)
-        )
-    }
+    // 不提供 `resetFullDiskAccessAuthorization`：`tccutil reset AllFiles
+    // <bundleID>` 按 bundle id 匹配，会连带清掉同 bundle id 正式签名副本的
+    // 有效授权；且运行中的进程对刚翻转的 FDA 授权可能仍读到「未授权」，据此
+    // 清理会误删用户刚授予的授权。失效条目只是列表观感问题，不做自动清理
+    // （见 docs/test/cases.md PERM-OD-006「已知现状」）。
 }
