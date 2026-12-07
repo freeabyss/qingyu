@@ -17,6 +17,6 @@
 
 ## 子代理模型
 
-- 派发子代理（CreateSession 子会话、`.zcode/agents/*.md` 自定义 agent）时优先使用免费（Idle 计划）模型：常规子任务用 `account:bigmodel-offpeak-idle-plan/GLM-5.3-Flash`，重型综合任务用 `account:bigmodel-offpeak-idle-plan/GLM-5.3`；账户名可能变化，以派发时 `ListModels` 列出的 Idle/免费计划为准。
-- 免费容量耗尽或派发报配额错误时，回退到付费计划模型（当前为 Individual Coding Plan 的 GLM-5.3 / GLM-5.3-Flash），不得让任务阻塞。
-- 内置 Agent 类型的模型由各自定义锁定、无法逐次覆盖；需要钉住免费模型时，用自定义 agent 定义（frontmatter）或 CreateSession 的 `model` 字段。
+- 派发子代理（CreateSession 子会话、`.zcode/agents/*.md` 自定义 agent）时使用付费计划模型：常规子任务用 `account:bigmodel-individual-coding-plan/GLM-5.3-Flash`，重型综合任务用 `account:bigmodel-individual-coding-plan/GLM-5.3`；账户名可能变化，以派发时 `ListModels` 列出的 Individual Coding Plan 为准。
+- 不使用免费（Idle 计划）模型。
+- 内置 Agent 类型的模型由各自定义锁定、无法逐次覆盖；需要指定模型时，用自定义 agent 定义（frontmatter）或 CreateSession 的 `model` 字段。
