@@ -424,7 +424,9 @@ private struct GeneralPage: View {
                     .foregroundStyle(JadeColor.textSecondary)
                 // 屏幕录制未授权：macOS 15 起系统不再自动把本 App 加入列表，
                 // 不点明「+ 手动添加」用户会一直找不到清羽（见 `ScreenRecordingConsentFlow`）。
-                // 完全磁盘访问同理：系统没有申请 API，列表里永远不会有清羽，必须手动 +。
+                // 完全磁盘访问：探测已改为真实打开受保护文件，未授权的每次探测都是
+                // 一次申请（系统据此把清羽登记进 FDA 列表）；条目是否出现因系统版本
+                // 而异（macOS 26 未核实），故文案仍以「+ 手动添加」为兜底并附应用路径。
                 // 长段落说明用常规文字色，警告语义交给左侧图标。
                 // systemOrange 在浅色底上对比度约 2.2:1，远低于正文所需的 4.5:1——
                 // 10pt 橙色正文读起来吃力，等于把「重要提示」写成了看不清的字。
@@ -435,10 +437,11 @@ private struct GeneralPage: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !status.isAuthorized, kind == .fullDiskAccess {
-                    Text(L10n.localized("management.permission.fullDiskAccess.manualAdd"))
+                    Text(L10n.localized("management.permission.fullDiskAccess.manualAdd") + "\n" + Bundle.main.bundleURL.path)
                         .font(JadeFont.caption)
                         .foregroundStyle(JadeColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                 }
                 // 未授权 + ad-hoc 构建：直接说明「为什么授权了还是没授权」，
                 // 避免用户反复授权却始终无效。

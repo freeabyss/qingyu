@@ -302,6 +302,8 @@ MVP 以统一搜索入口（Command Bar，默认 `⌥ Space`）为主，集成�
 
 见 §3.1。核心：单屏流程；屏幕录制强制、辅助功能按需；首次启动以 `onboardingCompletedAt` 判定，重启不重弹。
 
+**完全磁盘访问（FDA）**：系统没有申请/查询 API，`PermissionService.fullDiskAccessProbe` 对仅受 FDA 保护的系统 TCC 库（`/Library/Application Support/com.apple.TCC/TCC.db`）做一次真实 `open(O_RDONLY)` + 立即 `close`（不读内容）——未授权时打开被拒（EPERM），这次被拒访问同时是**申请**：tccd 据此把清羽登记进「完全磁盘访问」列表（开关为关；macOS 13–15 行为，macOS 26 未独立核实），用户开开关即可，「+」手动添加为兜底。`access`/`stat` 类检查（旧实现 `isReadableFile`）不触发登记。探测刻意低频（启动引导判定、设置页刷新、`FileSearchSource` 索引门控各至多一次，不轮询）；未授权时不扫描 桌面/文稿/下载，避免逐文件夹 TCC 弹窗。ad-hoc 构建授权前重启时先 `tccutil reset AllFiles` 清掉按旧代码哈希登记的失效条目（与屏幕录制同款兜底）。
+
 ---
 
 ## 7. 搜索架构

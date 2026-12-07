@@ -33,6 +33,25 @@ All notable changes to Qingyu (清羽) are documented here. The format is based 
 
 ### Changed
 
+- **Qingyu now asks the system for Full Disk Access instead of only checking
+  it.** The FDA probe used `isReadableFile` (an `access`/`stat` check), which
+  never goes through tccd's authorization path — the system never learned that
+  Qingyu wanted protected files, so Qingyu never appeared in 系统设置 → 隐私与
+  安全性 → 完全磁盘访问 and could only be added by hand. The probe now performs
+  a real read-only `open()` of a solely-FDA-protected file (the system TCC
+  database) and closes it immediately, with no content read and no polling
+  (still only a couple of times per launch). When access is denied, that denial
+  is what registers Qingyu in the FDA list (toggle off) — established behavior
+  on macOS 13–15; **on macOS 26 this registration is not independently
+  verified**, so guidance copy in both the launch dialog and Settings now reads
+  "switch Qingyu on if it appears in the list; otherwise add it via + with the
+  app path shown underneath" (manual add stays as the fallback in both
+  outcomes; the app path is now also shown in Settings). A denied open shows no
+  system dialog (macOS 13–15), so the app's own guidance window remains the
+  only authorization surface. For ad-hoc dev builds — where the FDA list can
+  accumulate stale per-build entries — the「重新启动清羽」button now clears
+  them first (`tccutil reset AllFiles`), but only while this build is still
+  unauthorized, mirroring the screen-recording flow.
 - **Onboarding wizard removed.** First launch now goes straight into the full
   experience (settings defaults already match what the wizard wrote); permission
   guidance is carried by the Full Disk Access launch dialog, the

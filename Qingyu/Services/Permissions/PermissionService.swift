@@ -93,10 +93,25 @@ enum PermissionGuidance {
 /// 一次性引导授予完全磁盘访问。引导弹窗不能每次启动都骚扰——已授权不弹、
 /// 本版本已问过不弹（与安装包清理同款的 per-version 一次性标记）。
 enum FullDiskAccessGuidance {
+    /// tccutil 的完全磁盘访问服务名（TCC 内部为 kTCCServiceSystemPolicyAllFiles）。
+    static let tccService = "AllFiles"
+
     /// 是否应当弹引导窗。
     static func shouldPrompt(granted: Bool, promptedThisVersion: Bool) -> Bool {
         !granted && !promptedThisVersion
     }
+}
+
+/// 完全磁盘访问探测的系统调用面（可注入）。
+///
+/// 探测契约：对探测路径做一次**真实的只读 `open`**，成功后**立即 `close`**，
+/// **不读任何内容**——结构里没有 read 绑定，读内容在编译期就不可能发生。
+/// 默认绑定为真实 `open(2)`/`close(2)`；单测注入记录型替身，不触真实 TCC。
+struct FullDiskAccessProbeIO {
+    /// 打开探测路径；返回文件描述符，被拒（未授权时的 EPERM 等）返回 -1。
+    var open: (_ path: String, _ flags: Int32) -> Int32 = { Darwin.open($0, $1) }
+    /// 关闭探测打开的文件描述符。
+    var close: (_ fd: Int32) -> Int32 = { Darwin.close($0) }
 }
 
 // MARK: - Screen-recording recovery
@@ -137,13 +152,28 @@ enum ScreenRecordingRecovery {
     /// 只在两个条件同时成立时执行：当前构建**仍未授权**（说明系统设置里的
     /// 条目要么是旧构建的失效条目、要么压根没有，清掉不会误删有效授权），
     /// 且为 ad-hoc 签名（正式签名的授权按 Team 记录，不存在失效旧条目）。
+    /// 屏幕录制与完全磁盘访问的重启兜底共用本决策，仅 `tccutil` 服务名不同
+    /// （`ScreenCapture` / `AllFiles`）。
+    ///
+    /// 调用方必须在**点击重启的那一刻**重新读取授权状态——用户可能在弹窗
+    /// 挂着的时候已经把开关打开了，此时绝不清理。
     static func shouldResetTCCBeforeRelaunch(isCurrentlyAuthorized: Bool, signature: AppSignatureStatus) -> Bool {
         !isCurrentlyAuthorized && signature.isAdhoc
     }
 
+    /// tccutil 的屏幕录制服务名。
+    static let tccService = "ScreenCapture"
+
+    /// `tccutil reset <service> <bundleID>` 的参数形式（供执行器与测试共用）。
+    /// 服务名参数化：屏幕录制与完全磁盘访问的重启兜底共用同一决策逻辑
+    /// （`shouldResetTCCBeforeRelaunch`），只有服务名不同。
+    static func tccResetArguments(service: String, bundleID: String) -> [String] {
+        ["reset", service, bundleID]
+    }
+
     /// `tccutil reset ScreenCapture <bundleID>` 的参数形式（供执行器与测试共用）。
     static func tccResetArguments(bundleID: String) -> [String] {
-        ["reset", "ScreenCapture", bundleID]
+        tccResetArguments(service: tccService, bundleID: bundleID)
     }
 }
 
@@ -483,17 +513,58 @@ final class PermissionService: PermissionServiceProtocol {
         return succeeded
     }
 
-    /// 完全磁盘访问的探测实现。系统没有公开的查询/申请 API（连 tccd 预检都没有），
-    /// 社区通行做法：TCC 数据库文件本身受完全磁盘访问保护——未授权时 open 返回
-    /// EPERM、`isReadableFile` 为 false；授权后可读。做成可注入的静态闭包，
-    /// 单测里替换成固定布尔值，不依赖真机授权状态。
+    /// 完全磁盘访问的探测路径：系统级 TCC 数据库。它**只受完全磁盘访问保护**
+    /// ——不在「文件与文件夹」的逐目录授权范围（桌面/文稿/下载才走那个），
+    /// 未授权时打开被拒也不会触发任何逐文件夹授权弹窗。
+    static let fullDiskAccessProbePath = "/Library/Application Support/com.apple.TCC/TCC.db"
+
+    /// 完全磁盘访问的探测实现。
+    ///
+    /// 系统没有公开的查询/申请 API（连 tccd 预检都没有），判定靠访问受保护路径：
+    /// 未授权时 `open` 返回 EPERM、授权后可打开。**必须是真实 `open(2)`**——
+    /// 旧实现用 `isReadableFile`（基于 `access`/`stat`），这种检查不经过 tccd 的
+    /// 授权判定，系统根本不知道清羽想访问，于是清羽从未被登记进「系统设置 →
+    /// 隐私与安全性 → 完全磁盘访问」列表（用户机器 tccd 日志零记录），只能点
+    /// 「+」手动添加。改为真实 `open(O_RDONLY)` + 立即 `close`（不读内容）后，
+    /// 未授权时这次**被拒的访问**就是申请：tccd 据此把清羽写进 FDA 列表
+    /// （开关为关，macOS 13–15 的既定行为；macOS 26 未独立核实），用户只需
+    /// 打开开关；「+」手动添加保留为列表里始终没有清羽时的兜底。
+    ///
+    /// 调用频率（刻意保持低频，不做轮询）：启动引导判定、设置页权限刷新、
+    /// 文件搜索索引构建各**每次至多一次**，即每轮启动约 2–3 次；已授权时
+    /// 打开成功即关，被拒时不开。做成可注入的静态闭包，单测里替换，不触真实 TCC。
     /// 声明为 `nonisolated(unsafe)` 仅供测试改写；生产路径只读。
     nonisolated(unsafe) static var fullDiskAccessProbe: () -> Bool = {
-        FileManager.default.isReadableFile(atPath: "/Library/Application Support/com.apple.TCC/TCC.db")
+        performFullDiskAccessProbe()
+    }
+
+    /// 探测的单次执行：只读打开 → 立即关闭 → 返回是否打得开。
+    /// `io` 可注入，单测据此断言「只读、立即关、不读内容、被拒返回 false」。
+    static func performFullDiskAccessProbe(
+        path: String = fullDiskAccessProbePath,
+        io: FullDiskAccessProbeIO = FullDiskAccessProbeIO()
+    ) -> Bool {
+        let fd = io.open(path, O_RDONLY)
+        guard fd >= 0 else { return false }
+        _ = io.close(fd)
+        return true
     }
 
     /// 当前进程是否拥有完全磁盘访问。
     static func hasFullDiskAccess() -> Bool {
         fullDiskAccessProbe()
+    }
+
+    /// 清掉本应用在 TCC 数据库里的完全磁盘访问登记（含按旧代码哈希登记的失效条目）。
+    ///
+    /// 与屏幕录制同理：ad-hoc 构建每次重编译都是「另一个 App」，FDA 列表里会
+    /// 留下按旧哈希登记的失效条目；本探测未授权时每次启动还会再登记一条当前
+    /// 构建的关态条目，旧条目会逐渐累积。授权前的重启兜底先 `tccutil reset
+    /// AllFiles` 清掉全部旧条目，重启后探测按当前哈希重新登记，一次开关即生效。
+    @discardableResult
+    static func resetFullDiskAccessAuthorization(bundleID: String) -> Bool {
+        tccResetExecutor(
+            ScreenRecordingRecovery.tccResetArguments(service: FullDiskAccessGuidance.tccService, bundleID: bundleID)
+        )
     }
 }

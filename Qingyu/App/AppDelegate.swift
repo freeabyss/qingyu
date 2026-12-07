@@ -853,7 +853,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         alert.messageText = L10n.localized("permission.fullDiskAccess.alert.title")
 
         var message = L10n.localized("permission.fullDiskAccess.alert.message")
-        // macOS 15 起完全磁盘访问列表同样不会自动出现清羽，手动添加时需要定位本 App。
+        // 启动探测已让系统尝试把清羽登记进 FDA 列表（被拒的真实访问即申请），
+        // 但条目是否真的出现因系统版本而异（macOS 26 未核实）；条目缺席时
+        // 「+」手动添加需要定位本 App，路径必须随文案给出。
         message += "\n\n" + Bundle.main.bundleURL.path
         alert.informativeText = message
 
@@ -866,6 +868,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case .alertFirstButtonReturn:
             container.permissionService.openSystemSettings(for: .fullDiskAccess)
         case .alertSecondButtonReturn:
+            // 与屏幕录制同款兜底：ad-hoc 构建且**此刻**仍未授权时，FDA 列表里只可能
+            // 剩按旧代码哈希登记的失效条目，先清掉再重启，避免用户对着旧条目反复
+            // 开关；用户若在弹窗挂着时已打开开关，此刻已读到授权，绝不清理。
+            if ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch(
+                isCurrentlyAuthorized: PermissionService.hasFullDiskAccess(),
+                signature: PermissionService.appSignatureStatus()
+            ) {
+                let bundleID = Bundle.main.bundleIdentifier ?? "com.freeabyss.qingyu"
+                let succeeded = PermissionService.resetFullDiskAccessAuthorization(bundleID: bundleID)
+                logger.info("FDA TCC reset before relaunch: \(succeeded, privacy: .public)")
+            }
             AppRelauncher.relaunch()
         default:
             break

@@ -32994,31 +32994,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qingyu never appears in this list automatically: click \"+\" below the list, add the app path shown underneath, then relaunch Qingyu."
+            "value" : "Look for Qingyu in the list and switch it on first; if Qingyu is not listed, click \"+\" below the list and add it via the app path shown underneath, then relaunch Qingyu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "列表里不会自动出现清羽：请点列表下方的「+」，选择下面的应用路径添加，然后重新启动清羽。"
+            "value" : "先在列表里找到清羽并打开它的开关；若列表里没有清羽，请点列表下方的「+」，选择下面的应用路径添加；然后重新启动清羽。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "列表裡不會自動出現清羽：請點列表下方的「+」，選擇下面的應用程式路徑加入，然後重新啟動清羽。"
+            "value" : "先在列表裡找到清羽並打開它的開關；若列表裡沒有清羽，請點列表下方的「+」，選擇下面的應用程式路徑加入；然後重新啟動清羽。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このリストに清羽が自動で表示されることはありません。リスト下の「+」をクリックし、下記のアプリケーションパスを追加してから、清羽を再起動してください。"
+            "value" : "まずリストで清羽を探してスイッチをオンにしてください。リストに清羽がない場合は、リスト下の「+」をクリックして下記のアプリケーションパスで追加してから、清羽を再起動してください。"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qingyu n'apparaît jamais automatiquement dans cette liste : cliquez sur « + » sous la liste, ajoutez le chemin d'app ci-dessous, puis relancez Qingyu."
+            "value" : "Cherchez d'abord Qingyu dans la liste et activez son interrupteur ; si Qingyu n'y figure pas, cliquez sur « + » sous la liste et ajoutez-le via le chemin d'app ci-dessous, puis relancez Qingyu."
           }
         }
       }
@@ -33062,31 +33062,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File search indexes Desktop, Documents and Downloads, and macOS would prompt separately for each folder. Granting Full Disk Access replaces all of those prompts at once. Until then Qingyu will not scan these folders (file search stays off). Add Qingyu under System Settings → Privacy & Security → Full Disk Access, then click \"Relaunch Qingyu\"."
+            "value" : "File search indexes Desktop, Documents and Downloads, and macOS would prompt separately for each folder. Granting Full Disk Access replaces all of those prompts at once. Until then Qingyu will not scan these folders (file search stays off). In System Settings → Privacy & Security → Full Disk Access, switch Qingyu on if it appears in the list; if not, click \"+\" below the list and add it via the app path below. Then click \"Relaunch Qingyu\"."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文件搜索会索引「桌面」「文稿」「下载」，macOS 会为每个文件夹单独弹出授权窗口。授予「完全磁盘访问权限」可以一次替代全部弹窗。未授予前，清羽不会扫描这些文件夹（文件搜索暂不可用）。请到「系统设置 → 隐私与安全性 → 完全磁盘访问权限」添加清羽，然后点「重新启动清羽」。"
+            "value" : "文件搜索会索引「桌面」「文稿」「下载」，macOS 会为每个文件夹单独弹出授权窗口。授予「完全磁盘访问权限」可以一次替代全部弹窗。未授予前，清羽不会扫描这些文件夹（文件搜索暂不可用）。请在「系统设置 → 隐私与安全性 → 完全磁盘访问权限」的列表里找到清羽并打开开关；若列表里没有清羽，请点列表下方的「+」，选择下面的应用路径添加；然后点「重新启动清羽」。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "檔案搜尋會索引「桌面」「文件」「下載項目」，macOS 會為每個資料夾分別彈出授權視窗。授予「完整磁碟存取權限」可一次取代全部彈出視窗。未授予前，清羽不會掃描這些資料夾（檔案搜尋暫不可用）。請到「系統設定 → 隱私與安全性 → 完整磁碟存取權限」加入清羽，然後點「重新啟動清羽」。"
+            "value" : "檔案搜尋會索引「桌面」「文件」「下載項目」，macOS 會為每個資料夾分別彈出授權視窗。授予「完整磁碟存取權限」可一次取代全部彈出視窗。未授予前，清羽不會掃描這些資料夾（檔案搜尋暫不可用）。請在「系統設定 → 隱私與安全性 → 完整磁碟存取權限」的列表裡找到清羽並打開開關；若列表裡沒有清羽，請點列表下方的「+」，選擇下面的應用程式路徑加入；然後點「重新啟動清羽」。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイル検索は「デスクトップ」「書類」「ダウンロード」を索引化しますが、macOS はフォルダーごとに個別の許可ダイアログを表示します。フルディスクアクセスを付与すれば、それらをすべて一度に置き換えられます。付与まで清羽はこれらのフォルダーを走査しません（ファイル検索は利用不可）。「システム設定 → プライバシーとセキュリティ → フルディスクアクセス」に清羽を追加し、「清羽を再起動」をクリックしてください。"
+            "value" : "ファイル検索は「デスクトップ」「書類」「ダウンロード」を索引化しますが、macOS はフォルダーごとに個別の許可ダイアログを表示します。フルディスクアクセスを付与すれば、それらをすべて一度に置き換えられます。付与まで清羽はこれらのフォルダーを走査しません（ファイル検索は利用不可）。「システム設定 → プライバシーとセキュリティ → フルディスクアクセス」のリストで清羽を見つけてスイッチをオンにしてください。リストに清羽がない場合は、リスト下の「+」をクリックして下記のアプリケーションパスで追加してください。その後、「清羽を再起動」をクリックしてください。"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La recherche de fichiers indexe Bureau, Documents et Téléchargements, et macOS demanderait une autorisation distincte pour chacun. Accorder l'accès complet au disque remplace toutes ces demandes d'un coup. En attendant, Qingyu n'analyse pas ces dossiers (recherche de fichiers indisponible). Ajoutez Qingyu dans Réglages Système → Confidentialité et sécurité → Accès complet au disque, puis cliquez sur « Relancer Qingyu »."
+            "value" : "La recherche de fichiers indexe Bureau, Documents et Téléchargements, et macOS demanderait une autorisation distincte pour chacun. Accorder l'accès complet au disque remplace toutes ces demandes d'un coup. En attendant, Qingyu n'analyse pas ces dossiers (recherche de fichiers indisponible). Dans Réglages Système → Confidentialité et sécurité → Accès complet au disque, activez l'interrupteur de Qingyu s'il figure dans la liste ; sinon, cliquez sur « + » sous la liste et ajoutez-le via le chemin d'app ci-dessous. Puis cliquez sur « Relancer Qingyu »."
           }
         }
       }

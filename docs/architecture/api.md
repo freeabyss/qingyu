@@ -370,12 +370,13 @@ protocol PermissionServiceProtocol {
     @MainActor func onDemandAccessibilityCheck() -> Bool          // v1.2 新增：按需检查辅助功能，未授予时弹说明 Alert 并可打开系统设置
 }
 
-enum PermissionKind: String, Codable, CaseIterable { case screenRecording, accessibility }
+enum PermissionKind: String, Codable, CaseIterable { case screenRecording, accessibility, fullDiskAccess }
 enum PermissionStatus: String, Codable { case authorized, denied, notDetermined, unknown }
 ```
 
 - 屏幕录制在 Onboarding 强制；**辅助功能改为按需**（首次触发相关能力时经 `onDemandAccessibilityCheck()` 请求，PRD FR-ONBOARD-ACCESSIBILITY-ONDEMAND / AC-7）。
 - `MockPermissionService` / `StaticPermissionService` 两 conformer 需同步补 `onDemandAccessibilityCheck()`（否则编译失败）。
+- **完全磁盘访问（`fullDiskAccess`）**：无系统 API，探测用静态闭包 `fullDiskAccessProbe`（可注入，生产实现对系统 TCC 库做一次真实 `open(O_RDONLY)` + 立即 `close`，不读内容）——未授权时打开被拒返回 false，同时促使系统把本应用登记进 FDA 列表（macOS 13–15 行为，macOS 26 未核实）；`FileSearchSource` 以同一探测门控 桌面/文稿/下载 的索引。ad-hoc 构建授权前重启先 `tccutil reset AllFiles <bundleID>` 清失效条目（`resetFullDiskAccessAuthorization`）。
 
 ---
 
