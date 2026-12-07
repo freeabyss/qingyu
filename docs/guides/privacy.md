@@ -2,7 +2,7 @@
 
 **English** | [简体中文](privacy.zh-CN.md)
 
-Last updated: 2026-07-06
+Last updated: 2026-12-07
 
 Qingyu (清羽) is a local-first macOS productivity app. It is designed so clipboard history,
 screenshots, settings, and usage data stay on your Mac by default.
@@ -21,7 +21,7 @@ All app data is stored under `~/Library/Application Support/Qingyu/`.
 
 ## Clipboard history
 
-Clipboard history is enabled by default after onboarding confirmation. You can pause clipboard recording, adjust retention, delete individual items, or clear all clipboard history from the app.
+Clipboard history is enabled by default. You can pause clipboard recording, adjust retention, delete individual items, or clear all clipboard history from the app.
 
 File clipboard history stores file references and paths only. It does not copy file contents into the app database.
 
@@ -32,9 +32,10 @@ Screenshots and annotations are processed locally. Copying a screenshot writes i
 ## Permissions
 
 - **Screen Recording** is required for screenshot capture.
-- **Accessibility** is requested on demand — only when a feature that needs it is actually used, not during onboarding.
+- **Full Disk Access** lets file search index your Desktop, Documents, and Downloads folders, and lets screenshots save to their default location (`~/Desktop`). The index stores file names, paths, and metadata (type, size, modification date) in memory on your Mac — file contents are not indexed. If the permission is not granted, Qingyu does not scan these folders and file search is unavailable. The permission status is shown in Settings → Permissions; if it is not granted, Qingyu shows a one-time guide on launch.
+- **Accessibility** is requested on demand — only when a feature that needs it is actually used.
 - **Apple Events / Automation** may be used only for the whitelisted built-in commands that you explicitly trigger.
-- **Clipboard access** is explained in onboarding because macOS does not show a separate prompt for clipboard reads.
+- **Clipboard access**: macOS does not show a separate prompt for clipboard reads; clipboard history is on by default and can be paused or cleared anytime in the app.
 
 ## Network and uploads
 

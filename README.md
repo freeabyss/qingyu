@@ -113,6 +113,8 @@ Read the full [Privacy Policy](docs/guides/privacy.md).
 | --- | --- | --- |
 | **Accessibility** | Keyboard/mouse simulation, window control | On demand, when a related feature is first used |
 | **Apple Events** | Built-in commands that control other apps (e.g. Sleep / Restart / Shut Down) | Before the first such command runs |
+| **Full Disk Access** | File search indexes file names and paths in Desktop, Documents, and Downloads; screenshots save to Desktop by default. Without it these folders are not scanned and file search is unavailable | One-time guide on launch if not granted; status shown in Settings → Permissions |
+| **Screen Recording** | Screenshot capture | On demand, when screenshot capture is first used |
 | **Clipboard** | macOS shows no separate prompt for clipboard reads | On by default; pausable and clearable anytime |
 
 Declining any permission never blocks you from using the app.
