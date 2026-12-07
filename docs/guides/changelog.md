@@ -49,6 +49,25 @@ All notable changes to Qingyu (清羽) are documented here. The format is based 
   at a syllable's first letter ("tieban" / "ban" still match). Prefix and
   initials matching are unchanged.
 
+### Fixed
+
+- **Granting Screen Recording in System Settings no longer kills the app
+  forever.** When the toggle in 隐私与安全性 → 屏幕录制 is switched on, macOS
+  shows its own「退出并重新打开」dialog and quits the app on confirm — but never
+  reopens it. Unified-log forensics (macOS 26.6, 2026-12-07 13:56:34) show the
+  quit AppleEvent from System Settings followed by zero LaunchServices launch
+  attempts for the next 36 minutes, while a relaunch initiated by the app's own
+  「重新启动清羽」button seconds earlier worked fine (v3 detached shell). The fix
+  closes the gap from inside the app: a 0.5 s monitor watches
+  `CGPreflightScreenCaptureAccess()` and stamps the moment the authorization
+  flips from denied to granted; if a quit request lands within 5 s of that flip
+  (`applicationShouldTerminate`), the app spawns its proven detached
+  `sleep && open -n` shell before letting the quit proceed, so the app comes
+  back regardless of who asked it to quit. The two-condition design keeps the
+  screenshot consent-dialog path safe (granting there flips the same flag but
+  never quits the app — no self-relaunch, no killed capture session), and plain
+  ⌘Q stays a plain quit. Revoking the permission never triggers a relaunch.
+
 ## [0.4.217] - 2026-11-21
 
 ### Added

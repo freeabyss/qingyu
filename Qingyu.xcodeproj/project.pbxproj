@@ -64,6 +64,7 @@
 		B01D000000000000000000B4 /* UITestSupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01D000000000000000000B5 /* UITestSupportTests.swift */; };
 		B01D000000000000000000B6 /* PermissionServiceProtocolConformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01D000000000000000000B7 /* PermissionServiceProtocolConformanceTests.swift */; };
 		B01D000000000000000000C0 /* ScreenRecordingConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01D000000000000000000C1 /* ScreenRecordingConsentTests.swift */; };
+		B01D000000000000000000C3 /* ScreenRecordingGrantWatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01D000000000000000000C4 /* ScreenRecordingGrantWatchTests.swift */; };
 		B01D000000000000000000D0 /* AnnotationEditorWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01D000000000000000000D1 /* AnnotationEditorWindowTests.swift */; };
 		B01F0000000000000000000A /* InPlaceAnnotationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01F0000000000000000000B /* InPlaceAnnotationTests.swift */; };
 		B01F0000000000000000000C /* RegionAnnotationFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01F0000000000000000000D /* RegionAnnotationFlowTests.swift */; };
@@ -293,6 +294,7 @@
 		B01D000000000000000000B5 /* QingyuTests/UITestSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QingyuTests/UITestSupportTests.swift; sourceTree = SOURCE_ROOT; };
 		B01D000000000000000000B7 /* QingyuTests/PermissionServiceProtocolConformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QingyuTests/PermissionServiceProtocolConformanceTests.swift; sourceTree = SOURCE_ROOT; };
 		B01D000000000000000000C1 /* QingyuTests/ScreenRecordingConsentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QingyuTests/ScreenRecordingConsentTests.swift; sourceTree = SOURCE_ROOT; };
+		B01D000000000000000000C4 /* QingyuTests/ScreenRecordingGrantWatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QingyuTests/ScreenRecordingGrantWatchTests.swift; sourceTree = SOURCE_ROOT; };
 		B01D000000000000000000D1 /* QingyuTests/AnnotationEditorWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QingyuTests/AnnotationEditorWindowTests.swift; sourceTree = SOURCE_ROOT; };
 		B01F0000000000000000000B /* QingyuTests/InPlaceAnnotationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QingyuTests/InPlaceAnnotationTests.swift; sourceTree = SOURCE_ROOT; };
 		B01F0000000000000000000D /* QingyuTests/RegionAnnotationFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QingyuTests/RegionAnnotationFlowTests.swift; sourceTree = SOURCE_ROOT; };
@@ -688,6 +690,7 @@
 				B01D000000000000000000B5 /* QingyuTests/UITestSupportTests.swift */,
 				B01D000000000000000000B7 /* QingyuTests/PermissionServiceProtocolConformanceTests.swift */,
 				B01D000000000000000000C1 /* QingyuTests/ScreenRecordingConsentTests.swift */,
+				B01D000000000000000000C4 /* QingyuTests/ScreenRecordingGrantWatchTests.swift */,
 				B01D000000000000000000D1 /* QingyuTests/AnnotationEditorWindowTests.swift */,
 				B01F0000000000000000000B /* QingyuTests/InPlaceAnnotationTests.swift */,
 				B01F0000000000000000000D /* QingyuTests/RegionAnnotationFlowTests.swift */,
@@ -1345,6 +1348,7 @@
 				B01D000000000000000000B4 /* UITestSupportTests.swift in Sources */,
 				B01D000000000000000000B6 /* PermissionServiceProtocolConformanceTests.swift in Sources */,
 				B01D000000000000000000C0 /* ScreenRecordingConsentTests.swift in Sources */,
+				B01D000000000000000000C3 /* ScreenRecordingGrantWatchTests.swift in Sources */,
 				B01D000000000000000000D0 /* AnnotationEditorWindowTests.swift in Sources */,
 				B01F0000000000000000000A /* InPlaceAnnotationTests.swift in Sources */,
 				B01F0000000000000000000C /* RegionAnnotationFlowTests.swift in Sources */,
@@ -1519,7 +1523,7 @@
 				CODE_SIGN_ENTITLEMENTS = Qingyu/Qingyu.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 622;
+				CURRENT_PROJECT_VERSION = 623;
 				DEVELOPMENT_TEAM = 454XB348PX;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1528,7 +1532,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.222;
+				MARKETING_VERSION = 0.4.223;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freeabyss.qingyu;
 				PRODUCT_MODULE_NAME = Qingyu;
 				PRODUCT_NAME = Qingyu;
@@ -1544,7 +1548,7 @@
 				CODE_SIGN_ENTITLEMENTS = Qingyu/Qingyu.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 622;
+				CURRENT_PROJECT_VERSION = 623;
 				DEVELOPMENT_TEAM = 454XB348PX;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -1553,7 +1557,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.222;
+				MARKETING_VERSION = 0.4.223;
 				PRODUCT_BUNDLE_IDENTIFIER = com.freeabyss.qingyu;
 				PRODUCT_MODULE_NAME = Qingyu;
 				PRODUCT_NAME = Qingyu;

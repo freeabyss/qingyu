@@ -215,6 +215,114 @@ struct ScreenRecordingConsentFlow {
     }
 }
 
+// MARK: - Screen-recording grant relaunch（系统「退出并重新打开」自重启兜底）
+
+/// 「屏幕录制授权翻转 + 退出请求」→ 是否自重启的决策（纯逻辑，便于单测）。
+///
+/// **为什么存在**：用户在「系统设置 → 隐私与安全性 → 屏幕录制」里打开清羽的开关时，
+/// 系统弹「退出并重新打开」确认框，点确认后向本进程发送 quit AppleEvent——
+/// 但**系统从不执行重新打开**。统一日志取证（macOS 26.6，2026-12-07 13:56:34）：
+/// System Settings 的 quit AppleEvent 之后，LaunchServices 侧没有任何再次拉起
+/// 的尝试，直到 36 分钟后用户手动启动；而同一会话里 13:56:07 由本应用
+/// `AppRelauncher` v3 按钮发起的重启成功拉起了新实例（旧实例退出后 0.66 s
+/// 新实例 check-in）。系统发起的这条退出路径完全绕开了应用自己的重启机制，
+/// 用户看到的就是「授权 → 提示重启 → 点了 → 应用退了 → 没有重启」。
+///
+/// **机制**：监视器（`ScreenRecordingGrantMonitor`）以 0.5 s 轮询
+/// `CGPreflightScreenCaptureAccess()`，检测到「未授权 → 已授权」翻转时记录
+/// 时间戳；`applicationShouldTerminate` 里若退出落在翻转后的窗口期内，先 spawn
+/// `AppRelauncher` 的脱离 shell 再放行退出——shell 孤儿进程等本实例退净后才
+/// `open -n`，与退出由谁触发（系统 AE / 按钮重入 / 手速极快）无关，重启必然
+/// 发生。
+///
+/// **为什么必须两个条件同时成立**：
+/// - 只有「翻转」就主动退出会误伤截图同意窗路径——`ScreenRecordingConsentFlow`
+///   里用户在系统同意窗点「允许」同样翻转授权，但系统不退出应用，截图正在
+///   等待授权继续执行，此时自重启会把进行中的会话杀掉；
+/// - 只有「退出请求」没有翻转时间戳，就无法把系统 TCC 退出与普通退出区分开，
+///   ⌘Q 也会被错误地跟着重启。
+enum ScreenRecordingGrantWatch {
+    /// 翻转后多长时间内的退出请求视为系统 TCC 退出。实测系统在授权翻转后
+    /// ~1.5 s 发送 quit AppleEvent（用户点「退出并重新打开」的时刻，日志
+    /// 13:56:32.79 → 13:56:34.31）；5 s 给慢手用户留足余量。翻转若来自截图
+    /// 同意窗（不会有退出请求），时间戳过期即自然失效。
+    static let quitCorrelationWindow: TimeInterval = 5.0
+
+    /// 是否为「未授权 → 已授权」翻转。previous 为 nil（首个采样）时只建基线，
+    /// 不判翻转——启动时已授权的场景不得误判成「刚授权」。
+    static func isGrantEdge(previous: Bool?, current: Bool) -> Bool {
+        previous == false && current == true
+    }
+
+    /// 给定翻转时间与退出时刻，本次退出是否应当自重启。
+    /// 退出早于翻转（时钟异常的负间隔）或超出窗口（含从未翻转）→ false。
+    static func shouldAutoRelaunchOnQuit(
+        grantedAt: Date?,
+        quitAt: Date,
+        window: TimeInterval = quitCorrelationWindow
+    ) -> Bool {
+        guard let grantedAt else { return false }
+        let elapsed = quitAt.timeIntervalSince(grantedAt)
+        return elapsed >= 0 && elapsed <= window
+    }
+}
+
+/// 屏幕录制授权翻转监视器（`ScreenRecordingGrantWatch` 的运行时载体）。
+///
+/// 探测闭包注入（生产为 `CGPreflightScreenCaptureAccess()`），单测绝不触真实 TCC；
+/// 轮询节拍显式注入时钟（`poll(now:)`），单测不依赖真实时间。
+@MainActor
+final class ScreenRecordingGrantMonitor {
+    /// 生产轮询间隔。必须显著小于系统「翻转 → quit AE」的实测间隔（~1.5 s），
+    /// 否则退出先到、时间戳未及落下，自重启决策失效。0.5 s 与
+    /// `ScreenRecordingConsentFlow.recheckIntervalNanoseconds` 同节奏。
+    static let pollIntervalSeconds: TimeInterval = 0.5
+
+    private let preflight: () -> Bool
+    private let logger = Logger.app
+    private var lastAuthorized: Bool?
+    private var timer: Timer?
+
+    /// 最近一次检测到授权翻转的时刻；从未翻转（或监视器未启动）时为 nil。
+    private(set) var lastGrantDate: Date?
+
+    init(preflight: @escaping () -> Bool = { CGPreflightScreenCaptureAccess() }) {
+        self.preflight = preflight
+    }
+
+    /// 单次采样。返回是否检测到「未授权 → 已授权」翻转。
+    @discardableResult
+    func poll(now: Date = Date()) -> Bool {
+        let authorized = preflight()
+        defer { lastAuthorized = authorized }
+        guard let previous = lastAuthorized else { return false }
+        guard ScreenRecordingGrantWatch.isGrantEdge(previous: previous, current: authorized) else {
+            return false
+        }
+        lastGrantDate = now
+        logger.info("Screen recording authorization flipped to granted; arming quit-relaunch window (\(ScreenRecordingGrantWatch.quitCorrelationWindow, privacy: .public)s)")
+        return true
+    }
+
+    /// 启动生产轮询。挂到主 runloop `.common` 模式：菜单等交互追踪期间也不暂停，
+    /// 恰恰是「用户在系统设置里点开关」的高发时段。
+    func start(interval: TimeInterval = pollIntervalSeconds) {
+        guard timer == nil else { return }
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.poll()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+}
+
 /// Thin macOS API wrapper for Screen Recording and Accessibility privacy permissions.
 final class PermissionService: PermissionServiceProtocol {
     private let workspace: NSWorkspace

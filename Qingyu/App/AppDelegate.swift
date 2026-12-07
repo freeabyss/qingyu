@@ -35,6 +35,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// so the cleanup runs at most once per installed version.
     private static let installerCleanupVersionKey = "installerCleanup.lastVersion"
 
+    /// 屏幕录制授权翻转监视器：为系统「退出并重新打开」不重启的缺陷兜底
+    /// （见 `ScreenRecordingGrantWatch`）。单测宿主与 UITest 下不启动。
+    private var screenRecordingGrantMonitor: ScreenRecordingGrantMonitor?
+
     #if DEBUG
     /// Parsed UITest launch arguments. Non-nil only when at least one
     /// `--uitest-*` argument is present (review C-1).
@@ -109,6 +113,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         container.updateService.setup()
         container.registerCommandObservers()
         cleanupDownloadedInstallersIfNeeded()
+
+        // 系统「退出并重新打开」兜底（ScreenRecordingGrantWatch）。必须尽早启动：
+        // 用户随时可能在系统设置里翻转屏幕录制开关，翻转后 ~1.5 s 就会收到系统的
+        // quit AppleEvent，监视器必须在那之前完成首次采样并捕获翻转。
+        #if DEBUG
+        if uitestSupport == nil, !runningUnitTests {
+            startScreenRecordingGrantMonitor()
+        }
+        #else
+        startScreenRecordingGrantMonitor()
+        #endif
 
         #if DEBUG
         if let uitest = uitestSupport, let action = uitest.validatedTriggerAction {
@@ -261,6 +276,34 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         logger.info("Qingyu terminating")
         container.stopRuntimeServices()
+    }
+
+    /// 系统「退出并重新打开」（屏幕录制授权）只退出、从不重新打开——统一日志实证
+    /// （macOS 26.6，2026-12-07 13:56:34）：System Settings 的 quit AppleEvent 之后
+    /// LaunchServices 零拉起尝试。授权翻转后窗口期内到来的退出请求，先 spawn
+    /// `AppRelauncher` 的脱离 shell 再放行退出：shell 孤儿进程等本实例退净后才
+    /// `open -n`，与退出由谁触发无关，重启必然发生。`AppRelauncher.isRelaunchScheduled`
+    /// 一次性 guard 同时防住与本应用「重新启动清羽」按钮的重入双开。
+    /// 终止链路不受影响：spawn 在 `applicationWillTerminate` 停服务之前同步完成。
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if let monitor = screenRecordingGrantMonitor,
+           ScreenRecordingGrantWatch.shouldAutoRelaunchOnQuit(
+               grantedAt: monitor.lastGrantDate,
+               quitAt: Date()
+           ) {
+            logger.info("Quit requested within screen-recording grant window; scheduling self relaunch before exit")
+            AppRelauncher.relaunch()
+        }
+        return .terminateNow
+    }
+
+    /// 启动授权翻转监视器（release 路径；DEBUG 下单测宿主与 UITest 不启动，
+    /// 避免测试会话里起真实轮询定时器）。
+    @MainActor
+    private func startScreenRecordingGrantMonitor() {
+        let monitor = ScreenRecordingGrantMonitor()
+        monitor.start()
+        screenRecordingGrantMonitor = monitor
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
@@ -905,12 +948,16 @@ enum InstallerCleanup {
 ///   进程，但它的 LaunchServices 注册仍与本实例的退出**并跑**；0.4.216 用户再次
 ///   报告「授权后没有成功重启」（无日志无崩溃报告，无法复盘，但并跑是仅剩的
 ///   可疑窗口）。
-/// - v3（本版）：`/bin/sh -c 'sleep N && exec open -n <bundle>'`。shell 完全脱离
+/// - v3（0.4.217）：`/bin/sh -c 'sleep N && exec open -n <bundle>'`。shell 完全脱离
 ///   本进程（孤儿后由 launchd 收养），**等本实例退干净之后**才触发 open——
 ///   启动注册与旧实例退出不再有重叠窗口，时序上无竞态可输。sleep 取
 ///   `respawnDelaySeconds`（> 退出宽限），`-n` 保留兜底（万一退出被 Core Data
-///   保存拖长，宁可短暂双开也不要起不来）。
+///   保存拖长，宁可短暂双开也不要起不来）。0.4.218 起它还接到一条**新的调用方**：
+///   系统屏幕录制「退出并重新打开」的 quit AppleEvent 在 `applicationShouldTerminate`
+///   里同步 spawn shell 后直接放行退出（退出已在进行，无需宽限定时器）——该路径
+///   系统侧从不重新打开，统一日志实证见 `ScreenRecordingGrantWatch`。
 /// spawn 失败时保持本实例存活，绝不退出到「什么都没有」的死局。
+/// （`applicationShouldTerminate` 里的 spawn 失败除外：退出已在进行，只能放行。）
 @MainActor
 enum AppRelauncher {
     /// spawn shell 之后、退出本实例之前的宽限。
