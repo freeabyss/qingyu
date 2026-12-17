@@ -40,9 +40,13 @@ description: 清羽（Qingyu）TCC 权限相关代码改动前中后的检查清
 ## 改动中：四条已踩过的坑
 
 1. **不要信进程内缓存的授权状态**。用户可能已在系统设置里翻转开关，运行中的
-   进程（尤其 FDA）仍读到旧值。凡按「当前是否已授权」做决策（如重启前是否清理
+   进程仍读到旧值。凡按「当前是否已授权」做决策（如重启前是否清理
    TCC 条目），必须在**点击那一刻**重新读取
-   （`ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch` 的调用契约，`41d6394`）。
+   （`ScreenRecordingRecovery.shouldResetTCCBeforeRelaunch` 的调用契约，最早由
+   `f8e5d03` 为屏幕录制的授权条目清理定下，`0594a94` 曾照抄到 FDA、`9f54180`
+   撤销）。注意该契约**只对屏幕录制可靠**：它有预检接口，运行中的进程立刻能
+   读到新授权；FDA 没有预检接口，点击时重读也可能读不到刚授予的授权——重读
+   不足以保证安全，这才是 FDA 不做自动清理的根本原因（`9f54180`）。
 2. **`tccutil reset` 按 bundle id 清，会连带误删正式签名副本的有效授权**。
    屏幕录制的清理仅在 `!isCurrentlyAuthorized && isAdhoc` 同时成立时执行
    （`f8e5d03` 起）；FDA 一律不做自动清理——失效条目只是系统设置列表里的观感
@@ -60,7 +64,14 @@ description: 清羽（Qingyu）TCC 权限相关代码改动前中后的检查清
    （`sleep 1.2 && exec open -n`，等退干净才拉起）+ `isRelaunchScheduled`
    一次性 guard 防双开。系统「退出并重新打开」路径由 `ScreenRecordingGrantMonitor`
    兜底，**两个条件缺一不可**：授权翻转 + 真有退出请求——只看翻转会误杀进行中
-   的截图会话，只看退出会把普通 ⌘Q 也错误重启（`41d6394`）。
+   的截图会话，只看退出会把普通 ⌘Q 也错误重启（`41d6394`）。**已知残留风险
+   （未验证、待用户决定）**：自重启兜底假设系统「退出并重新打开」之后不会自己
+   拉起应用（依据是用户机器 macOS 26.6 上的一次日志观测）。若某些机器上系统会
+   正常重新打开，系统拉起一次、脱离 shell `open -n` 再拉起一次，就会同时跑两个
+   实例；应用目前没有按自身 bundle id 的单实例保护（复核 2026-12-17：源码中
+   `runningApplications`/`NSRunningApplication` 的使用均针对其他应用，无自身
+   实例检查）。是否加固（如启动前先确认没有实例在跑）待用户决定，仓库暂无
+   对应改动。
 
 ## 改动后：验证与同步
 
@@ -91,6 +102,10 @@ description: 清羽（Qingyu）TCC 权限相关代码改动前中后的检查清
 - 「授权后提示重启、点了重启没起来」：先分清是本应用按钮路径（`AppRelauncher`
   管）还是系统 quit AppleEvent 路径（GrantWatch 管），用统一日志确认哪条链路
   没走通，不要直接改重启代码。
+- 「授权后出现两个清羽」：先查统一日志确认是系统拉起还是脱离 shell 拉起，
+  再决定是否处理双开：
+  `/usr/bin/log show --last 10m --predicate 'process == "Qingyu"' --info`
+  （zsh 里内置 `log` 会遮蔽 `/usr/bin/log`，务必写全路径）。
 - FDA 列表里有失效旧条目：**现状就是不做自动清理**（原因见坑 2），需要时用户
   手动 `tccutil reset AllFiles com.freeabyss.qingyu`（代价：连同有效授权一起清，
   需重新授权）。
